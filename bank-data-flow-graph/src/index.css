@@ -1,0 +1,402 @@
+/*
+  Tailwind 与 MUI 并存策略（见 README）：
+  - 不引入 Tailwind Preflight，避免覆盖 MUI CssBaseline / 组件默认样式。
+  - StyledEngineProvider injectFirst，让 Emotion（MUI）样式排在 Tailwind 工具类之后，必要时可用工具类覆盖。
+  - 仅启用 theme + utilities。
+*/
+@layer theme, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  --bg: #0c1117;
+  --panel: #151c25;
+  --panel-2: #1b2430;
+  --panel-3: #223042;
+  --border: #2a3544;
+  --border-2: #3a4658;
+  --text: #e8eef4;
+  --muted: #8b9aab;
+  --china: #e0b43a;
+  --accent: #5ec4ee;
+  --up: #5dadb0;
+  --down: #9a98c8;
+  --dual: #c9b07a;
+  --font: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.disclaimer-bar {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  background: #2a220e;
+  color: #f0d78a;
+  border-bottom: 1px solid #6a5420;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.top-bar .sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mode-switch {
+  margin-left: auto;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.search-results {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--panel-2);
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.search-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--text);
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.search-results button:hover {
+  background: var(--panel-3);
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-bar .MuiTextField-root {
+  min-width: 140px;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.graph-wrap {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+
+.graph-meta {
+  flex: 0 0 auto;
+  padding: 6px 14px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.draw-count {
+  color: #d5deE8;
+  font-weight: 600;
+  margin: 2px 0;
+}
+
+.crumb-link {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.crumb-sep {
+  color: var(--muted);
+}
+
+.graph-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.legend {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 6px 14px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.china {
+  background: #e0b43a;
+  box-shadow: 0 0 0 1.5px #f3d67a;
+}
+
+.dot.onshore {
+  background: #5b7c9a;
+}
+
+.dot.up {
+  background: #5dadb0;
+}
+
+.dot.down {
+  background: #9a98c8;
+}
+
+.dot.dual {
+  background: #c9b07a;
+  box-shadow: 0 0 0 1.5px #e0b43a;
+}
+
+.line {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid;
+  display: inline-block;
+}
+
+.line.in {
+  border-color: #e0b43a;
+}
+
+.line.out {
+  border-color: #5ec4ee;
+}
+
+.side-panel {
+  background: var(--panel);
+  overflow: auto;
+  padding: 12px 12px 20px;
+  min-width: 0;
+}
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 12px 0 8px;
+  color: var(--text);
+}
+
+.panel-title:first-child {
+  margin-top: 0;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 16px;
+}
+
+.stat span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.item-list,
+.meta-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item-list li,
+.meta-list li {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #c9d4de;
+}
+
+.item-list button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.item-list button:hover {
+  background: var(--panel-3);
+  border-color: var(--border-2);
+}
+
+.graph-tooltip {
+  position: absolute;
+  z-index: 30;
+  max-width: 280px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.graph-tooltip .tip-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.graph-tooltip .tip-row {
+  color: #c9d4de;
+  margin-top: 2px;
+}
+
+.graph-tooltip .tip-row em {
+  font-style: normal;
+  color: #8b9aab;
+}
+
+.tag {
+  display: inline-block;
+  border-radius: 3px;
+  padding: 0 5px;
+  margin-right: 6px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.tag-china {
+  background: #2a220e;
+  color: #f0d78a;
+  border-color: #6a5420;
+}
+
+.tag-onshore {
+  background: #1a2733;
+  color: #c5d6e4;
+  border-color: #3d5570;
+}
+
+.tag-up {
+  background: #143032;
+  color: #9fe0e2;
+  border-color: #2e5e61;
+}
+
+.tag-down {
+  background: #26263d;
+  color: #c8c6ea;
+  border-color: #3f3f66;
+}
+
+.tag-dual {
+  background: #2a2516;
+  color: #e6d19a;
+  border-color: #6a5420;
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(420px, 1fr) auto;
+  }
+  .side-panel {
+    max-height: 40vh;
+  }
+}

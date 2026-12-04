@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:4173/",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "shots": [
+    {
+      "name": "01-optimized-overview",
+      "file": "/workspace/bank-data-flow-graph/screenshots/01-optimized-overview.png"
+    },
+    {
+      "name": "02-full-density",
+      "file": "/workspace/bank-data-flow-graph/screenshots/02-full-density.png",
+      "counts": {
+        "kind": "density",
+        "nodes": 1200,
+        "edges": 3200,
+        "groups": 0,
+        "corridors": 0,
+        "hubs": 0
+      }
+    },
+    {
+      "name": "03-hub-china-onshore",
+      "file": "/workspace/bank-data-flow-graph/screenshots/03-hub-china-onshore.png"
+    },
+    {
+      "name": "04-optimized-drill-hub",
+      "file": "/workspace/bank-data-flow-graph/screenshots/04-optimized-drill-hub.png"
+    },
+    {
+      "name": "05-optimized-path",
+      "file": "/workspace/bank-data-flow-graph/screenshots/05-optimized-path.png"
+    },
+    {
+      "name": "06-hover-node",
+      "file": "/workspace/bank-data-flow-graph/screenshots/06-hover-node.png"
+    },
+    {
+      "name": "07-select-node-related-edges",
+      "file": "/workspace/bank-data-flow-graph/screenshots/07-select-node-related-edges.png"
+    },
+    {
+      "name": "08-hover-edge-metadata",
+      "file": "/workspace/bank-data-flow-graph/screenshots/08-hover-edge-metadata.png"
+    },
+    {
+      "name": "09-select-edge-metadata",
+      "file": "/workspace/bank-data-flow-graph/screenshots/09-select-edge-metadata.png"
+    }
+  ],
+  "pageerrors": [],
+  "consoleErrors": [],
+  "notes": [
+    "last mode overview pressed=true"
+  ],
+  "previewLogTail": "\n> bank-data-flow-graph@0.1.0 preview\n> vite preview --host 127.0.0.1 --port 4173\n\n  ➜  Local:   http://127.0.0.1:4173/\n",
+  "generatedAt": "2026-12-03T17:20:18.629Z"
+}
