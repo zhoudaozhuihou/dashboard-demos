@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  background: #0b0f1a;
+  color: #e8edf8;
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  color: #b8c6e0;
+}
