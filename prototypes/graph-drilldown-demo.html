@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>节点关系图 · 下钻聚焦与边编辑 Demo（1000 节点 / 10000 边）</title>
+<style>
+  :root{
+    --bg:#0B0F1A;--panel:#121A2B;--panel2:#182239;--line:rgba(148,163,184,.18);
+    --txt:#E8EDF8;--sub:#9AA9C4;--muted:#6E7F9E;
+    --in:#F5B841;--out:#38BDF8;--both:#A78BFA;--key:#F472B6;--china:#34D399;--ok:#34D399;--acc:#7C9CFF;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:radial-gradient(900px 500px at 15% -5%,rgba(56,189,248,.08),transparent 60%),var(--bg);
+    color:var(--txt);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;line-height:1.65;}
+  .wrap{max-width:1300px;margin:0 auto;padding:0 24px;}
+  header{padding:34px 0 22px;border-bottom:1px solid var(--line);}
+  h1{font-size:27px;margin:0 0 6px;font-weight:800;}
+  .sub{color:var(--sub);font-size:14px;margin:0;}
+  .badge{display:inline-block;font-size:11px;color:var(--out);border:1px solid rgba(56,189,248,.35);border-radius:99px;padding:3px 11px;margin-bottom:10px;}
+
+  .stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:20px 0 0;}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 13px;}
+  .stat b{display:block;font-size:19px;font-family:ui-monospace,Consolas,monospace;line-height:1.3;}
+  .stat span{font-size:11px;color:var(--muted);}
+  .stat.in b{color:var(--in)}.stat.out b{color:var(--out)}.stat.both b{color:var(--both)}.stat.cn b{color:var(--china)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;padding:22px 0;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+  .panel-head{padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);}
+  .panel-head h2{font-size:14px;margin:0;font-weight:700;}
+
+  .graph-wrap{position:relative;background:radial-gradient(600px 340px at 50% 45%,rgba(56,189,248,.05),transparent 70%),#0A101C;}
+  #graph{width:100%;height:auto;display:block;cursor:default;}
+  .focusbar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap;}
+  .focusbar .pill{background:rgba(124,156,255,.14);border:1px solid rgba(124,156,255,.4);color:#fff;border-radius:99px;padding:4px 12px;font-weight:600;}
+  .focusbar .pill.focused{background:rgba(244,114,182,.14);border-color:rgba(244,114,182,.5);}
+  .focusbar .meta{color:var(--sub);}
+  .spacer{flex:1;}
+  .quickbar{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:12px;color:var(--muted);}
+  .quickbar input[type=text]{width:190px;}
+
+  button{font-family:inherit;cursor:pointer;font-size:12.5px;border-radius:9px;padding:8px 13px;border:1px solid var(--line);background:var(--panel2);color:var(--sub);transition:.18s;}
+  button:hover:not(:disabled){border-color:var(--acc);color:#fff;}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  button.primary{background:rgba(124,156,255,.18);border-color:var(--acc);color:#fff;}
+  button.danger{background:rgba(244,114,182,.14);border-color:rgba(244,114,182,.45);color:#F9A8D4;}
+  button.ghost{background:transparent;}
+
+  .side{display:flex;flex-direction:column;gap:14px;}
+  .sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;}
+  .sec h3{font-size:12px;letter-spacing:.5px;color:var(--muted);margin:0 0 12px;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:7px;gap:10px;}
+  .kv span:first-child{color:var(--muted);}
+  .kv span:last-child{color:var(--txt);font-family:ui-monospace,Consolas,monospace;}
+  .empty{color:var(--muted);font-size:12.5px;}
+
+  .form-row{margin-bottom:11px;}
+  .form-row label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;}
+  input[type=text]{width:100%;background:#0C1424;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:12.5px;font-family:inherit;}
+  input[type=text]:focus{outline:none;border-color:var(--acc);}
+  input[type=range]{width:100%;accent-color:var(--acc);}
+  .colors{display:flex;gap:7px;}
+  .colors button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid transparent;}
+  .colors button.on{border-color:#fff;transform:scale(1.12);}
+  .seg{display:flex;gap:5px;}
+  .seg button{flex:1;padding:6px 4px;font-size:11.5px;}
+  .seg button.on{background:rgba(124,156,255,.2);border-color:var(--acc);color:#fff;}
+
+  pre{background:#0A1120;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:11px;color:#B8C6E0;overflow:auto;margin:0;line-height:1.55;max-height:200px;}
+  .log{font-size:11.5px;color:var(--sub);}
+  .log div{padding:5px 0;border-bottom:1px solid rgba(148,163,184,.1);}
+  .log b{color:var(--out);font-family:ui-monospace,Consolas,monospace;font-size:10.5px;}
+  .log em{color:var(--muted);font-style:normal;}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub);}
+  .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px;}
+  .legend .dot{display:inline-block;border-radius:50%;vertical-align:middle;margin-right:5px;background:var(--china);border:1px solid rgba(255,255,255,.65);}
+  .legend .dot.sm{width:5px;height:5px}.legend .dot.md{width:8px;height:8px}.legend .dot.lg{width:12px;height:12px}
+
+  .guide{padding:26px 0 60px;}
+  .guide h2{font-size:22px;margin:0 0 16px;}
+  .guide h3{font-size:15px;margin:24px 0 10px;color:var(--acc);}
+  .guide p,.guide li{color:var(--sub);font-size:13.5px;}
+  .guide table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0;}
+  .guide th,.guide td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;}
+  .guide th{background:var(--panel2);color:var(--txt);font-weight:600;}
+  .guide td{color:var(--sub);}
+  .guide code{color:#F9A8D4;font-family:ui-monospace,Consolas,monospace;font-size:12px;}
+  .guide pre{margin:10px 0 16px;max-height:none;line-height:1.6;}
+  .tree{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#B8C6E0;line-height:1.8;background:#0A1120;border:1px solid var(--line);border-radius:10px;padding:14px 18px;}
+  .tree b{color:var(--out);font-weight:600;}
+  .note{background:rgba(124,156,255,.08);border-left:3px solid var(--acc);border-radius:8px;padding:12px 16px;margin:14px 0;}
+  .warn{background:rgba(244,114,182,.08);border-left:3px solid var(--key);border-radius:8px;padding:12px 16px;margin:14px 0;}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:12.5px;}
+  @media(max-width:960px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">SINGLE-FILE DEMO · 原生 JS + Canvas · 截图多边形布局 · 1000 / 10000</span>
+    <h1>节点关系图：下钻聚焦与边编辑</h1>
+    <p class="sub">中心虚线圆内是 100 个 China 节点，四周四个方向的蜂巢六边形内是 900 个境外节点；边束横穿中心并相互交叉。点击节点 → 仅绘制一跳子图；聚焦态点边 → 改标签 / 样式 / 删除；退出恢复全图。</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="stNodes">—</b><span>总节点</span></div>
+    <div class="stat cn"><b id="stChina">—</b><span>China 锚点</span></div>
+    <div class="stat"><b id="stAbroad">—</b><span>境外节点</span></div>
+    <div class="stat"><b id="stEdges">—</b><span>总边数</span></div>
+    <div class="stat in"><b id="stIn">—</b><span>流入 China</span></div>
+    <div class="stat out"><b id="stOut">—</b><span>流出 China</span></div>
+    <div class="stat both"><b id="stBoth">—</b><span>双向关系</span></div>
+    <div class="stat"><b id="stKey">—</b><span>强关联边</span></div>
+    <div class="stat"><b id="stVisible">—</b><span>当前可见边</span></div>
+    <div class="stat"><b id="stRatio">—</b><span>降噪比例</span></div>
+    <div class="stat"><b id="stMaxDeg">—</b><span>最大连接度</span></div>
+  </div>
+
+  <div class="layout">
+    <!-- 左：图 -->
+    <div class="panel">
+      <div class="focusbar">
+        <span class="meta">当前状态</span>
+        <span class="pill" id="focusPill">全图模式</span>
+        <span class="meta" id="focusMeta">—</span>
+        <span class="spacer"></span>
+        <button id="exitBtn" disabled>退出聚焦 · 恢复全图</button>
+        <button id="resetBtn" class="ghost">重置数据</button>
+      </div>
+      <div class="quickbar">
+        <span>快速定位（1000 个点中手动找点很困难）：</span>
+        <button id="pickHub">聚焦连接度最高的 China 节点</button>
+        <button id="pickChina">随机 China 节点</button>
+        <button id="pickAbroad">随机境外节点</button>
+        <input type="text" id="searchId" placeholder="输入节点 ID，如 cn-007 / us-042" />
+        <button id="searchBtn">按 ID 聚焦</button>
+      </div>
+      <div class="graph-wrap"><canvas id="graph" width="1000" height="640"></canvas></div>
+      <div class="legend">
+        <span><i class="dot" style="width:10px;height:10px"></i>China 节点（统一绿色）</span>
+        <span><i class="dot" style="width:10px;height:10px;background:#38BDF8"></i>境外节点（按区域着色）</span>
+        <span style="color:var(--muted)">节点大小 = 连接数：<i class="dot sm"></i>少 <i class="dot md"></i>中 <i class="dot lg"></i>多</span>
+        <span><i style="background:var(--in)"></i>流入 China</span>
+        <span><i style="background:var(--out)"></i>流出 China</span>
+        <span><i style="background:var(--both)"></i>双向</span>
+        <span><i style="background:var(--key)"></i>强关联</span>
+        <span style="color:var(--muted)">虚线圆 = China 核心域 · 六边形 = 境外区域格位</span>
+        <span style="color:var(--muted)">全图态：1 万条边批量绘制，仅可点节点 · 聚焦态：可点边编辑</span>
+      </div>
+    </div>
+
+    <!-- 右：控制与状态 -->
+    <div class="side">
+      <div class="sec">
+        <h3>聚焦信息</h3>
+        <div class="kv"><span>focusNodeId</span><span id="sFocus">null</span></div>
+        <div class="kv"><span>selectedEdgeId</span><span id="sEdge">null</span></div>
+        <div class="kv"><span>可见节点</span><span id="sVN">—</span></div>
+        <div class="kv"><span>可见边</span><span id="sVE">—</span></div>
+        <div class="kv"><span>一跳邻居</span><span id="sNB">—</span></div>
+        <div class="kv"><span>总边数</span><span id="sTE">—</span></div>
+      </div>
+
+      <div class="sec">
+        <h3>边编辑器 <span id="editLock" style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">（需先聚焦并选中边）</span></h3>
+        <div id="editor">
+          <div class="empty">请先点击一个节点进入聚焦状态，再点击一条边进行编辑。</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3>状态快照（派生集合只列前 10 项）</h3>
+        <pre id="stateSnapshot"></pre>
+      </div>
+
+      <div class="sec">
+        <h3>变更日志</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 交互逻辑说明 -->
+  <section class="guide" style="border-top:1px solid var(--line)">
+    <h2>交互逻辑与 DOM / 绘制变化</h2>
+    <div class="note"><b>数据刻意不规整：</b>节点名称由词库模拟生成，如「跨境支付网关·华东 73」「Chase Risk API v3」，不沿用固定模板编号。布局复刻原截图的多边形容器：中心虚线圆内 100 个 China 节点按连接度分环落位（连接越多越靠近圆心、圆越大，环内角度和半径带扰动）；四周上/下/左/右四个方向的蜂巢六边形各装 200/300/200/200 个境外节点，格位保留蜂巢拓扑但加入低频起伏、局部位移和尺寸差，因此既有截图中的多边形轮廓，又不是机械棋盘。中心 China 统一绿色，境外按 9 区域着色；边有三种来源：42% 从境外某一方向连向中心多个不同节点（边束横穿中心并互相交叉）、32% 由枢纽按业务亲缘连向偏好区域、26% 为全局长尾连接。因此密集重叠来自「同一方向的边穿过中心区」，而不只是节点位置拥挤。</div>
+    <div class="warn"><b>规模带来的实现变化：</b>8 节点 demo 可以用 SVG DOM 逐个 <code>display:none</code>；本 demo 有 1,000 节点 / 10,000 边，若建 1 万个 SVG 元素会明显卡顿，因此改用 Canvas。<b>DOM 结构始终只有一个 <code>&lt;canvas&gt;</code></b>，所谓「隐藏无关元素」在绘制函数中体现为「跳过不绘制」，而非操作 DOM class。右侧编辑器等 UI 仍按正常 DOM 更新。</div>
+    <table>
+      <thead><tr><th>用户操作</th><th>状态变化</th><th>DOM / 绘制变化</th></tr></thead>
+      <tbody>
+        <tr><td>点击节点 N</td><td><code>focusNodeId = N</code>、<code>selectedEdgeId = null</code>；由邻接表派生可见节点 / 边集合（一跳）</td><td>Canvas 重绘：从 1 万条边切到仅 N 的直连边（数十到五百余条，取决于节点连接度），焦点节点放大描边；工具栏 pill 变为聚焦态，退出按钮可用</td></tr>
+        <tr><td>点击边 E</td><td><code>selectedEdgeId = E</code></td><td>Canvas 重绘：E 加粗 + 发光 + 两端箭头；右侧编辑器填充 E 的当前值（DOM 更新）</td></tr>
+        <tr><td>修改标签</td><td><code>edges[E].label</code> 更新</td><td>Canvas 重绘选中边旁的标签文字；编辑器输入框保持焦点</td></tr>
+        <tr><td>修改颜色 / 线型 / 粗细</td><td><code>edges[E].color/dash/width</code> 更新</td><td>Canvas 按新 strokeStyle / setLineDash / lineWidth 重绘该边；箭头颜色同步</td></tr>
+        <tr><td>删除边</td><td>从 <code>edges</code> 移除 E，<code>selectedEdgeId = null</code>，邻接表重建</td><td>Canvas 重绘后该边消失；可见边数 −1；编辑器清空；总边数 9,999</td></tr>
+        <tr><td>退出聚焦</td><td><code>focusNodeId = null</code>，<code>selectedEdgeId = null</code></td><td>Canvas 全量重绘 1 万条边（按样式分桶批量 stroke）；保留已编辑 / 已删除的边</td></tr>
+        <tr><td>点击空白</td><td><code>selectedEdgeId = null</code></td><td>Canvas 重绘取消选中高亮；聚焦状态保持</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>性能要点：</b>全图态把边按 <code>color|dash|width</code> 分桶，每个桶一次 <code>beginPath</code> + 批量 <code>moveTo/lineTo</code> + 一次 <code>stroke</code>，1 万条边约几十毫秒；底图缓存到离屏 canvas，hover 只叠加高亮。命中检测分层：全图态只测节点（1,000 次距离计算），聚焦态才测边（数百条以内）。</div>
+  </section>
+
+  <!-- React 迁移指南 -->
+  <section class="guide">
+    <h2>用 React + Material UI + Tailwind CSS 精确复现</h2>
+
+    <h3>1. 组件拆分</h3>
+    <div class="tree">
+      <b>&lt;App&gt;</b>  · useReducer 持有唯一状态树<br/>
+      ├── <b>&lt;GraphToolbar&gt;</b>       聚焦态提示、退出聚焦、重置、快速定位（MUI AppBar / Button / TextField）<br/>
+      ├── <b>&lt;GraphCanvas&gt;</b>       &lt;canvas ref&gt; + useLayoutEffect 绘制；onClick / onMouseMove 做命中检测<br/>
+      │   └─ <i>不渲染 GraphNode / GraphEdge 组件</i>：1,000 / 10,000 规模下必须走 Canvas 绘制函数<br/>
+      │      绘制函数：drawBatchedEdges → drawNodes → drawFocusOverlay → drawTooltip<br/>
+      ├── <b>&lt;EdgeEditor&gt;</b>        MUI Paper + TextField + ToggleButtonGroup + Slider + Button<br/>
+      ├── <b>&lt;StateInspector&gt;</b>    状态快照 + 可见集合前 10 项（不要 JSON.stringify 整个 1 万数组）<br/>
+      └── <b>&lt;ChangeLog&gt;</b>         action 历史列表
+    </div>
+
+    <h3>2. 状态设计（useReducer + useMemo）</h3>
+    <pre><code>const initialState = {
+  nodes: INITIAL_NODES,          // 1,000 个，静态
+  edges: INITIAL_EDGES,          // 10,000 条，可编辑 label / color / dash / width
+  focusNodeId: null,             // 聚焦锚点
+  selectedEdgeId: null,          // 当前选中边
+  hoverNodeId: null,
+  log: []
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'FOCUS_NODE':
+      return { ...state, focusNodeId: action.id, selectedEdgeId: null,
+               log: pushLog(state.log, 'FOCUS_NODE', action.id) };
+    case 'EXIT_FOCUS':
+      return { ...state, focusNodeId: null, selectedEdgeId: null,
+               log: pushLog(state.log, 'EXIT_FOCUS', '') };
+    case 'SELECT_EDGE':
+      return { ...state, selectedEdgeId: action.id,
+               log: pushLog(state.log, 'SELECT_EDGE', action.id) };
+    case 'UPDATE_EDGE':            // { id, patch: { label?, color?, dash?, width? } }
+      return { ...state,
+               edges: state.edges.map(e =&gt; e.id === action.id ? { ...e, ...action.patch } : e),
+               log: pushLog(state.log, 'UPDATE_EDGE', action.id) };
+    case 'DELETE_EDGE':
+      return { ...state, edges: state.edges.filter(e =&gt; e.id !== action.id),
+               selectedEdgeId: null, log: pushLog(state.log, 'DELETE_EDGE', action.id) };
+    case 'RESET':
+      return { ...initialState, nodes: state.nodes };
+    default: return state;
+  }
+}
+
+// 邻接表：边变化（编辑/删除）后必须重建
+const adjacency = useMemo(() =&gt; buildAdjacency(state.edges), [state.edges]);
+
+// 可见集合是派生的，绝不存进 state
+const { visibleNodes, visibleEdges } = useMemo(() =&gt; {
+  if (!state.focusNodeId) return { visibleNodes: state.nodes, visibleEdges: state.edges };
+  const ids = adjacency.get(state.focusNodeId) ?? [];
+  return {
+    visibleNodes: state.nodes.filter(n =&gt; n.id === state.focusNodeId || ids.includes(n.id)),
+    visibleEdges: ids.map(id =&gt; edgeMap.get(id)).filter(Boolean)
+  };
+}, [state.nodes, state.edges, state.focusNodeId, adjacency]);</code></pre>
+
+    <h3>3. 事件映射（Canvas 版）</h3>
+    <table>
+      <thead><tr><th>Demo 原生实现</th><th>React 实现</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>canvas.onclick</code> → <code>hitNode()</code></td><td><code>&lt;canvas onClick={handleClick} /&gt;</code>，内部同样用 <code>hitNode(toCanvasPoint(e), visibleNodes)</code></td><td>坐标换算需减去 <code>getBoundingClientRect()</code> 并按 CSS/逻辑尺寸比例缩放</td></tr>
+        <tr><td><code>hitEdge()</code> 点到线段距离 &lt; 7px</td><td>同一个 <code>handleClick</code> 内：未命中节点且处于聚焦态时再测边</td><td>全图态禁止测边，避免 1 万次计算</td></tr>
+        <tr><td><code>canvas.onmousemove</code></td><td><code>onMouseMove</code> + rAF 节流后 <code>dispatch({type:'HOVER_NODE'})</code></td><td>hover 会触发重绘，必须节流；否则 60fps 下反复全量绘制</td></tr>
+        <tr><td><code>input.oninput = update</code></td><td>受控 <code>TextField value={selected.label} onChange={...}</code></td><td>保持单一数据源；提交用 <code>onBlur</code> 或 local state 减少 dispatch</td></tr>
+        <tr><td><code>colors button.onclick</code></td><td>MUI <code>ToggleButtonGroup exclusive</code>，每项 <code>sx={{bgcolor: color}}</code></td><td>色板 token 与绘制常量共用一份定义</td></tr>
+        <tr><td><code>range.oninput</code></td><td>MUI <code>Slider onChangeCommitted</code></td><td>只在拖动结束时 dispatch，避免重绘抖动</td></tr>
+        <tr><td><code>exitBtn.onclick</code></td><td><code>dispatch({type:'EXIT_FOCUS'})</code></td><td><code>disabled={!state.focusNodeId}</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>4. 绘制与样式迁移要点</h3>
+    <table>
+      <thead><tr><th>Demo 中的写法</th><th>迁移到 React + MUI + Tailwind</th></tr></thead>
+      <tbody>
+        <tr><td><code>drawBatchedEdges()</code> 按样式分桶</td><td>放在 <code>useLayoutEffect</code> 内执行，依赖数组含 <code>visibleEdges / selectedEdgeId / hoverNodeId</code>；用 <code>useRef</code> 保存最新 state 避免闭包陈旧</td></tr>
+        <tr><td><code>.is-hidden</code> / SVG <code>display:none</code></td><td>不再需要：绘制函数只遍历 <code>visibleNodes / visibleEdges</code>，可见性完全由派生数据驱动</td></tr>
+        <tr><td><code>ctx.strokeStyle = e.color</code></td><td>颜色 token 定义在 <code>constants/theme.ts</code>，同时喂给 <code>tailwind.config.js → theme.extend.colors</code>、MUI <code>createTheme().palette</code> 和 Canvas 绘制常量，三处同源</td></tr>
+        <tr><td><code>n.r = f(连接度)</code> 并按 <code>n.nn</code> 截断</td><td><code>useMemo</code> 预计算 <code>radiusById</code>（log 归一化 + 最近邻上限），不要每次绘制重算；China 统一 <code>theme.palette.china</code>，境外按 <code>regionIndex</code> 取色板</td></tr>
+        <tr><td>离屏 <code>baseCanvas</code> 缓存</td><td><code>useRef&lt;HTMLCanvasElement&gt;</code> 保存离屏画布；<code>baseDirtyRef</code> 标记脏数据，仅在边数据变化时重建</td></tr>
+        <tr><td>DPR 缩放 <code>ctx.scale(dpr,dpr)</code></td><td>在 <code>useEffect</code> 里设置 <code>canvas.width = W*dpr</code>，绘制前先 <code>ctx.setTransform(dpr,0,0,dpr,0,0)</code></td></tr>
+        <tr><td>面板卡片圆角/边框</td><td>MUI <code>&lt;Paper elevation={0} sx={{p:2, borderRadius:2, border:'1px solid'}} /&gt;</code> + Tailwind <code>rounded-2xl border border-slate-700/40</code></td></tr>
+        <tr><td>深色配色</td><td>MUI <code>createTheme({palette:{mode:'dark'}})</code> + Tailwind <code>darkMode:'class'</code>，根节点挂 <code>className="dark"</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>5. 万级规模下的四个关键注意点</h3>
+    <ol>
+      <li><b>不要建 1 万个 React 元素。</b>把「节点 / 边」当作画布上的绘制数据，而不是组件。若确需可访问的 DOM 节点，只在聚焦态为数百个可见元素生成轻量图层（SVG 或绝对定位 div），全图态仍用 Canvas。</li>
+      <li><b>可见性与邻接表都要派生。</b><code>focusNodeId</code> 是唯一需要存的聚焦状态；<code>adjacency</code> 依赖 <code>edges</code>，<code>visibleEdges</code> 依赖 <code>adjacency</code>。这样删边后聚焦视图自动同步，不会出现「边已删但聚焦里还在」。</li>
+      <li><b>命中检测分层。</b>全图态只做节点命中（1,000 次距离计算）；聚焦态才做边命中（数百条）。边命中用点到线段距离，阈值 6–8px，取最近的一条。</li>
+      <li><b>重绘要节流且分层。</b>hover 用 rAF 合并；全图底图缓存到离屏 canvas，只在数据变化时重建；聚焦态边数少，可以直接全量重绘。编辑器输入用局部 state + <code>onBlur</code> 提交，避免每次按键触发 1 万条边的重绘。</li>
+    </ol>
+  </section>
+
+  <footer>单文件 Demo · 无外部依赖 · 直接用浏览器打开即可运行。固定种子确定性生成：100 China 锚点 / 900 境外节点 / 10,000 条边（4,000 入 + 4,000 出 + 2,000 双向），每条边一端 China、一端境外；节点与边的名称均由词库模拟生成，位置与连接分布均为非均匀模拟。</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const W=1000,H=640,CX=500,CY=320;
+  const IN='#F5B841',OUT='#38BDF8',BOTH='#A78BFA',KEY='#F472B6',CHINA='#34D399';
+  const canvas=$('graph'),ctx=canvas.getContext('2d');
+  const base=document.createElement('canvas'),bctx=base.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  [canvas,base].forEach(c=>{c.width=W*dpr;c.height=H*dpr;});
+  ctx.setTransform(dpr,0,0,dpr,0,0);bctx.setTransform(dpr,0,0,dpr,0,0);
+
+  /* ---------- 确定性随机 ---------- */
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const rnd=mulberry32(20261206);
+
+  /* ---------- 数据生成：100 China + 900 境外 + 10000 边 ---------- */
+  const DOMAINS=[
+    {name:'支付结算',color:'#34D399'},{name:'风控合规',color:'#F472B6'},
+    {name:'数据平台',color:'#22D3EE'},{name:'身份认证',color:'#A78BFA'},{name:'清算对账',color:'#FBBF24'}
+  ];
+  const REGIONS=[
+    {code:'US',name:'美国',color:'#38BDF8'},{code:'EU',name:'欧盟',color:'#A78BFA'},
+    {code:'SG',name:'新加坡',color:'#F5B841'},{code:'JP',name:'日本',color:'#FBBF24'},
+    {code:'DE',name:'德国',color:'#818CF8'},{code:'UK',name:'英国',color:'#94A3B8'},
+    {code:'AU',name:'澳大利亚',color:'#FB923C'},{code:'CA',name:'加拿大',color:'#60A5FA'},{code:'KR',name:'韩国',color:'#E879F9'}
+  ];
+  // 节点与边的名称都模拟生成，不沿用固定模板编号
+  const CN_A=['跨境','统一','智能','实时','分布式','开放','聚合','全域','新一代','高可用','离线','增量'];
+  const CN_B=['支付网关','对账平台','风控引擎','身份认证','数据中台','清算中心','商户服务','交易路由','合规报送','账户体系','订单中心','反欺诈','额度管理','报文转换','结算总线'];
+  const CN_C=['·华东','·华北','·华南','·华中','·西南','-生产','-灰度','-集群A','-集群B',' v2',' v3',''];
+  const ORG={
+    US:['Chase','Citi','Wells Fargo','JPMorgan','Stripe','Bank of America','PayPal','Capital One'],
+    EU:['Deutsche Bank','BNP Paribas','ING','Santander','UniCredit','Barclays','Societe Generale'],
+    SG:['DBS','OCBC','UOB','GrabPay','PayNow','Ant SG'],
+    JP:['MUFG','SMFG','Rakuten','Japan Post','SMBC'],
+    DE:['DKB','Commerzbank','Sparkasse','N26','Wirecard'],
+    UK:['HSBC','Lloyds','Revolut','Monzo','Barclays UK'],
+    AU:['CBA','Westpac','NAB','ANZ','Afterpay'],
+    CA:['RBC','TD Canada','Scotiabank','BMO','CIBC'],
+    KR:['Samsung Pay','Kakao Pay','KB Kookmin','Shinhan','Naver Pay']
+  };
+  const EN_B=['Payments','Risk API','Settlement','Ledger','Gateway','Treasury','Clearing','Identity','Analytics','Core Banking','FX Service','Reporting'];
+  const EN_C=[' Hub',' Gateway',' v2',' v3','-Prod','-Sandbox',' Service',' Engine',''];
+  const EDGE_LABELS=['api/v2/settle','TXN_BATCH_2601','daily_recon','/risk/score','ISO20022_pacs.008',
+    'auth_token','funds_transfer','statement_0417','callback_ack','batch_close','credit_note',
+    '支付指令','清算文件','风控评分','对账明细','状态回执','心跳同步','增量日志','签名验签','limit_check'];
+  const pickOne=a=>a[Math.floor(rnd()*a.length)];
+  const nodes=[],china=[],abroad=[],groups=[];
+  // 按原截图的多边形做容器：中心虚线圆 + 四个方向的蜂巢六边形，节点落在规则格位上
+  const CHINA_R=150,HEX_R=6.5,DX=Math.sqrt(3)*HEX_R,DY=1.5*HEX_R;
+  // 蜂巢拓扑保留，但格位带低频起伏、局部扰动和尺寸差，避免工整的棋盘感
+  function hexCells(cols,rows,ox,oy,phase){
+    const out=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const wave=Math.sin(c*0.42+phase)*1.5+Math.cos(r*0.55+phase)*1.1;
+      out.push({
+        x:ox+c*DX+(r%2)*DX/2+(rnd()-0.5)*2,
+        y:oy+r*DY+wave+(rnd()-0.5)*2,
+        hr:HEX_R*(0.86+rnd()*0.3)
+      });
+    }
+    return out;
+  }
+  const ARMS=[
+    {key:'up',   label:'上游 · EU / US',    regions:['EU','US'],      cols:20,rows:10,ox:CX-9.5*DX, oy:26,          ly:10},
+    {key:'down', label:'下游 · SG / JP / AU',regions:['SG','JP','AU'],cols:25,rows:12,ox:CX-12*DX,  oy:504,         ly:630},
+    {key:'left', label:'左侧 · DE / UK',    regions:['DE','UK'],      cols:10,rows:20,ox:150,        oy:CY-9.5*DY,   ly:210},
+    {key:'right',label:'右侧 · CA / KR',    regions:['CA','KR'],      cols:10,rows:20,ox:W-150-9*DX, oy:CY-9.5*DY,   ly:210}
+  ];
+  const ARM_OF={};ARMS.forEach(a=>a.regions.forEach(code=>ARM_OF[code]=a.key));
+  const cells={};ARMS.forEach((a,ai)=>{cells[a.key]=hexCells(a.cols,a.rows,a.ox,a.oy,ai*1.7);a.cursor=0;
+    groups.push({x:a.ox+(a.cols-1)*DX/2,y:a.ly,label:a.label,color:'#7C9CFF',type:'abroad'});});
+  groups.push({x:CX,y:CY-CHINA_R-11,label:'China 核心域 · 100 个模拟节点',color:CHINA,type:'china'});
+  // 中心按连接度分环：枢纽靠近圆心，越外层越稀疏；角度与半径都带扰动，避免机械网格
+  const centerCells=[];
+  const RINGS=[{r:0,n:1},{r:30,n:8},{r:56,n:15},{r:82,n:22},{r:108,n:29},{r:132,n:25}];
+  RINGS.forEach((ring,ri)=>{
+    for(let k=0;k<ring.n;k++){
+      const a=(k/ring.n)*Math.PI*2+(ri%2?Math.PI/ring.n:0)+(rnd()-0.5)*0.1;
+      const rr=ring.r*Math.sqrt(0.96+rnd()*0.08);
+      centerCells.push({x:CX+Math.cos(a)*rr+(rnd()-0.5)*2,y:CY+Math.sin(a)*rr+(rnd()-0.5)*2});
+    }
+  });
+
+  DOMAINS.forEach((d,di)=>{
+    for(let j=0;j<20;j++){
+      const p=centerCells[di*20+j],id='cn-'+String(di*20+j).padStart(3,'0');
+      const label=pickOne(CN_A)+pickOne(CN_B)+pickOne(CN_C)+' '+String(Math.floor(rnd()*90)+10);
+      const n={id,label,x:p.x,y:p.y,r:3.2+rnd()*2.4,
+        color:CHINA,kind:'china',group:d.name,groupLabel:'CN·'+d.name,domainIndex:di};
+      nodes.push(n);china.push(n);
+    }
+  });
+  REGIONS.forEach(g=>{
+    const key=ARM_OF[g.code],arm=ARMS.find(a=>a.key===key),slot=cells[key];
+    for(let j=0;j<100;j++){
+      const p=slot[arm.cursor++],id=g.code.toLowerCase()+'-'+String(j).padStart(3,'0');
+      const label=pickOne(ORG[g.code])+' '+pickOne(EN_B)+pickOne(EN_C);
+      const n={id,label,x:p.x,y:p.y,r:2+rnd()*1.9,hex:true,hr:p.hr,
+        color:g.color,kind:'abroad',group:g.name,groupLabel:g.code+'·'+g.name,regionIndex:giOf(g)};
+      nodes.push(n);abroad.push(n);
+    }
+  });
+  function giOf(g){return REGIONS.indexOf(g);}
+
+  const NMAP=new Map(nodes.map(n=>[n.id,n]));
+  const edges=[],seen=new Set();
+  // Zipf 加权抽样：制造枢纽与长尾，而不是每个节点连接数都差不多
+  function zipfSampler(n,alpha){
+    const order=[];for(let i=0;i<n;i++)order.push(i);
+    for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=order[i];order[i]=order[j];order[j]=t;}
+    const cum=[];let sum=0;
+    for(let k=0;k<n;k++){sum+=1/Math.pow(k+1,alpha);cum.push(sum);}
+    return function(){
+      const x=rnd()*sum;let lo=0,hi=n-1;
+      while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<x)lo=m+1;else hi=m;}
+      return order[lo];
+    };
+  }
+  const pickChina=zipfSampler(100,0.82);
+  const pickAbroad=zipfSampler(900,0.58);
+  // 域内弱偏好抽样：让中心多个不同节点都成为边的落点
+  const domainPick=DOMAINS.map((_,di)=>{
+    const idx=[];china.forEach((n,i)=>{if(n.domainIndex===di)idx.push(i);});
+    const s=zipfSampler(idx.length,0.35);
+    return()=>idx[s()];
+  });
+  const regionalPick=REGIONS.map((_,gi)=>{
+    const idx=[];abroad.forEach((n,i)=>{if(n.regionIndex===gi)idx.push(i);});
+    const s=zipfSampler(idx.length,0.7);
+    return()=>idx[s()];
+  });
+  const PREF=[
+    [7,2,6,1,3,4,2,1,3],
+    [8,5,1,2,4,2,1,3,7],
+    [3,7,2,5,8,2,3,4,2],
+    [2,3,9,1,2,6,1,2,5],
+    [3,5,2,8,2,3,5,7,1]
+  ];
+  function addEdge(flow){
+    for(let guard=0;guard<20000;guard++){
+      let ci,ai;
+      const mode=rnd();
+      if(mode<0.42){
+        // 方向性边束：境外某一方向连向中心多个不同节点，边横穿中心并相互交叉
+        const gi=Math.floor(rnd()*REGIONS.length);
+        ai=regionalPick[gi]();
+        ci=domainPick[Math.floor(rnd()*DOMAINS.length)]();
+      }else if(mode<0.74){
+        // 枢纽 ↔ 亲缘区域
+        ci=pickChina();
+        const w=PREF[china[ci].domainIndex],total=w.reduce((a,b)=>a+b,0);
+        let x=rnd()*total,gi=0;
+        while(gi<w.length-1&&(x-=w[gi])>0)gi++;
+        ai=regionalPick[gi]();
+      }else{
+        ci=pickChina();ai=pickAbroad();
+      }
+      const c=china[ci],a=abroad[ai],k=c.id+'|'+a.id;
+      if(seen.has(k))continue;
+      seen.add(k);
+      const src=flow==='in'?a.id:c.id,tgt=flow==='in'?c.id:a.id;
+      edges.push({id:'e'+(edges.length+1),source:src,target:tgt,flow,
+        label:pickOne(EDGE_LABELS),
+        color:flow==='in'?IN:flow==='out'?OUT:BOTH,
+        dash:'solid',width:flow==='both'?1.6:1.2,key:false});
+      return;
+    }
+  }
+  for(let i=0;i<4000;i++)addEdge('in');
+  for(let i=0;i<4000;i++)addEdge('out');
+  for(let i=0;i<2000;i++)addEdge('both');
+  // 节点半径由连接度决定，且受最近邻间距约束，任何节点都不与相邻节点覆盖
+  const DEG=new Map(nodes.map(n=>[n.id,0]));
+  edges.forEach(e=>{DEG.set(e.source,DEG.get(e.source)+1);DEG.set(e.target,DEG.get(e.target)+1);});
+  // 中心格位重排：连接度越高的 China 节点越靠近圆心（原截图由中心向外发散的阅读顺序）
+  const degOrder=china.slice().sort((a,b)=>DEG.get(b.id)-DEG.get(a.id));
+  const slots=centerCells.slice().sort((a,b)=>Math.hypot(a.x-CX,a.y-CY)-Math.hypot(b.x-CX,b.y-CY));
+  degOrder.forEach((n,i)=>{n.x=slots[i].x;n.y=slots[i].y;});
+  nodes.forEach(n=>n.nn=Infinity);
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+    const a=nodes[i],b=nodes[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<a.nn)a.nn=d;if(d<b.nn)b.nn=d;
+  }
+  // 尺寸编码连接度：按 log(1+度) 归一化后映射到半径，再用最近邻距离截断，保证单调且不覆盖
+  const dmin={china:Infinity,abroad:Infinity},dmax={china:0,abroad:0};
+  nodes.forEach(n=>{const d=DEG.get(n.id);if(d<dmin[n.kind])dmin[n.kind]=d;if(d>dmax[n.kind])dmax[n.kind]=d;});
+  nodes.forEach(n=>{
+    const t=(Math.log1p(DEG.get(n.id))-Math.log1p(dmin[n.kind]))/((Math.log1p(dmax[n.kind])-Math.log1p(dmin[n.kind]))||1);
+    const want=n.kind==='china'?3.1+4.6*Math.sqrt(t):1.9+1.9*Math.sqrt(t);
+    n.r=Math.max(1.6,Math.min(want,n.nn/2-0.8));
+  });
+  const bothIdx=edges.map((e,i)=>e.flow==='both'?i:-1).filter(i=>i>=0);
+  for(let i=bothIdx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=bothIdx[i];bothIdx[i]=bothIdx[j];bothIdx[j]=t;}
+  bothIdx.slice(0,40).forEach(i=>{edges[i].key=true;edges[i].color=KEY;edges[i].width=2.4;});
+
+  const EMAP=new Map(edges.map(e=>[e.id,e]));
+  const INITIAL=edges.map(e=>({...e}));
+
+  const state={nodes,edges:edges.slice(),focusNodeId:null,selectedEdgeId:null,hoverNodeId:null,log:[]};
+  let adjacency=buildAdj(state.edges),baseDirty=true,raf=0;
+
+  function buildAdj(es){
+    const m=new Map();state.nodes.forEach(n=>m.set(n.id,[]));
+    es.forEach(e=>{const s=m.get(e.source),t=m.get(e.target);if(s)s.push(e.id);if(t)t.push(e.id);});
+    return m;
+  }
+  function rebuildMaps(){
+    EMAP.clear();state.edges.forEach(e=>EMAP.set(e.id,e));
+    adjacency=buildAdj(state.edges);baseDirty=true;
+  }
+  function visibility(){
+    if(!state.focusNodeId)return{nodes:state.nodes,edges:state.edges};
+    const ids=adjacency.get(state.focusNodeId)||[];
+    return{nodes:state.nodes.filter(n=>n.id===state.focusNodeId||ids.includes(n.id)),
+      edges:ids.map(id=>EMAP.get(id)).filter(Boolean)};
+  }
+  function pushLog(action,detail){state.log.unshift({action,detail,t:new Date().toLocaleTimeString('zh-CN',{hour12:false})});if(state.log.length>8)state.log.pop();}
+
+  /* ---------- 绘制 ---------- */
+  function batchEdges(c,list,alpha){
+    const buckets=new Map();
+    list.forEach(e=>{const k=e.color+'|'+e.dash+'|'+e.width;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(e);});
+    buckets.forEach((arr,k)=>{
+      const parts=k.split('|'),color=parts[0],dash=parts[1],width=parseFloat(parts[2]);
+      c.beginPath();
+      arr.forEach(e=>{const s=NMAP.get(e.source),t=NMAP.get(e.target);if(s&&t){c.moveTo(s.x,s.y);c.lineTo(t.x,t.y);}});
+      c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=width;
+      c.setLineDash(dash==='dashed'?[7,5]:dash==='dotted'?[2,4]:[]);c.stroke();
+    });
+    c.globalAlpha=1;c.setLineDash([]);
+  }
+  function dot(c,n,r,focus){
+    c.beginPath();c.arc(n.x,n.y,r,0,Math.PI*2);c.fillStyle=n.color;c.fill();
+    c.lineWidth=focus?3:1.6;c.strokeStyle=focus?'#fff':'rgba(10,16,28,.9)';c.stroke();
+  }
+  // 原截图中的两种容器：中心虚线圆 + 四周蜂巢六边形
+  function guideShapes(c,list){
+    c.save();
+    c.setLineDash([5,6]);c.lineWidth=1.3;c.strokeStyle='rgba(52,211,153,.42)';
+    c.beginPath();c.arc(CX,CY,CHINA_R,0,Math.PI*2);c.stroke();
+    c.setLineDash([]);c.lineWidth=1;c.strokeStyle='rgba(124,156,255,.26)';c.fillStyle='rgba(124,156,255,.035)';
+    (list||[]).forEach(n=>{
+      if(!n.hex)return;
+      c.beginPath();
+      for(let k=0;k<6;k++){
+        const hr=n.hr||HEX_R,a=Math.PI/2+k*Math.PI/3,x=n.x+Math.cos(a)*hr,y=n.y+Math.sin(a)*hr;
+        k?c.lineTo(x,y):c.moveTo(x,y);
+      }
+      c.closePath();c.fill();c.stroke();
+    });
+    c.restore();
+  }
+  function groupLabels(c){
+    c.font='600 11px ui-monospace,Consolas,monospace';c.textAlign='center';
+    groups.forEach(g=>{
+      const w=c.measureText(g.label).width+14;
+      c.fillStyle='rgba(10,16,28,.78)';c.fillRect(g.x-w/2,g.y-9,w,18);
+      c.fillStyle=g.color;c.fillText(g.label,g.x,g.y+4);
+    });
+  }
+  function arrow(c,s,t,at,color){
+    const dx=t.x-s.x,dy=t.y-s.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    const from=at==='target'?t:s,sign=at==='target'?-1:1;
+    const tipX=from.x+ux*sign*8,tipY=from.y+uy*sign*8;
+    const ang=Math.atan2(uy*sign,ux*sign),len=8;
+    c.beginPath();c.moveTo(tipX,tipY);
+    c.lineTo(tipX-Math.cos(ang-.45)*len,tipY-Math.sin(ang-.45)*len);
+    c.lineTo(tipX-Math.cos(ang+.45)*len,tipY-Math.sin(ang+.45)*len);
+    c.closePath();c.fillStyle=color;c.fill();
+  }
+  function drawBase(){
+    bctx.clearRect(0,0,W,H);
+    batchEdges(bctx,state.edges,0.085);
+    guideShapes(bctx,state.nodes);
+    state.nodes.forEach(n=>dot(bctx,n,n.r,false));
+    groupLabels(bctx);
+    baseDirty=false;
+  }
+  function tooltip(c,n){
+    const deg=(adjacency.get(n.id)||[]).length;
+    const lines=[n.label,n.id+'  ·  连接度 '+deg,n.kind==='china'?'China 关键节点':'境外节点 · '+n.groupLabel];
+    c.textAlign='left';c.font='600 12px "PingFang SC",sans-serif';
+    const w=Math.min(320,Math.max(215,c.measureText(lines[0]).width+22)),h=58;
+    const x=Math.min(n.x+14,W-w-10),y=Math.max(8,Math.min(n.y-h-12,H-h-8));
+    c.fillStyle='rgba(12,20,36,.96)';c.strokeStyle='rgba(124,156,255,.55)';c.lineWidth=1;
+    c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,8);else c.rect(x,y,w,h);c.fill();c.stroke();
+    c.fillStyle='#E8EDF8';c.fillText(lines[0],x+10,y+18);
+    c.font='11px ui-monospace,Consolas,monospace';c.fillStyle='#9AA9C4';c.fillText(lines[1],x+10,y+35);
+    c.font='11px "PingFang SC",sans-serif';c.fillStyle=n.color;c.fillText(lines[2],x+10,y+51);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const v=visibility();
+    if(!state.focusNodeId){
+      if(baseDirty)drawBase();
+      ctx.drawImage(base,0,0,W,H);
+      if(state.hoverNodeId){const n=NMAP.get(state.hoverNodeId);if(n){ctx.beginPath();ctx.arc(n.x,n.y,Math.min(10,n.nn/2-0.8),0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();tooltip(ctx,n);}}
+      return;
+    }
+    // 聚焦态：一跳子图
+    const selected=state.selectedEdgeId?EMAP.get(state.selectedEdgeId):null;
+    batchEdges(ctx,v.edges.filter(e=>e!==selected),0.5);
+    guideShapes(ctx,v.nodes);
+    v.nodes.forEach(n=>{
+      const isFocus=n.id===state.focusNodeId;
+      const rr=Math.min(isFocus?10:Math.max(5,Math.min(9,n.r*1.25)),n.nn/2-0.8);
+      dot(ctx,n,rr,isFocus);
+    });
+    v.edges.forEach(e=>{
+      const s=NMAP.get(e.source),t=NMAP.get(e.target);if(!s||!t)return;
+      arrow(ctx,s,t,'target',e.color);
+      if(e.flow==='both')arrow(ctx,s,t,'source',e.color);
+    });
+    if(selected){
+      const s=NMAP.get(selected.source),t=NMAP.get(selected.target);
+      ctx.save();ctx.shadowColor=selected.color;ctx.shadowBlur=14;
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(t.x,t.y);
+      ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,selected.width+1.4);
+      ctx.setLineDash(selected.dash==='dashed'?[7,5]:selected.dash==='dotted'?[2,4]:[]);ctx.stroke();ctx.restore();
+      ctx.save();ctx.strokeStyle=selected.color;ctx.lineWidth=Math.max(2,selected.width);
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.restore();
+      arrow(ctx,s,t,'target','#fff');if(selected.flow==='both')arrow(ctx,s,t,'source','#fff');
+      const lx=(s.x+t.x)/2,ly=(s.y+t.y)/2-9;
+      ctx.font='700 12px "PingFang SC",sans-serif';ctx.textAlign='center';
+      const tw=ctx.measureText(selected.label).width+12;
+      ctx.fillStyle='rgba(10,16,28,.92)';ctx.fillRect(lx-tw/2,ly-13,tw,19);
+      ctx.fillStyle='#fff';ctx.fillText(selected.label,lx,ly+2);
+    }
+    const fh=NMAP.get(state.focusNodeId);
+    if(fh){
+      const degree=(adjacency.get(fh.id)||[]).length;
+      const info='聚焦 '+fh.label+'  ·  一跳邻居 '+(v.nodes.length-1)+'  ·  可见边 '+v.edges.length+' / '+state.edges.length;
+      ctx.font='12px "PingFang SC",sans-serif';ctx.textAlign='left';
+      const iw=Math.min(W-24,ctx.measureText(info).width+22);
+      ctx.fillStyle='rgba(10,16,28,.88)';ctx.fillRect(12,12,iw,26);
+      ctx.fillStyle='#E8EDF8';ctx.fillText(info,22,29);
+    }
+    if(state.hoverNodeId&&state.hoverNodeId!==state.focusNodeId){const n=NMAP.get(state.hoverNodeId);if(n)tooltip(ctx,n);}
+  }
+  function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw();updateUI();});}
+
+  /* ---------- 命中检测 ---------- */
+  function point(ev){
+    const r=canvas.getBoundingClientRect();
+    return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};
+  }
+  function hitNode(p,list){
+    let best=null,bd=Infinity;
+    for(const n of list){const d=Math.hypot(n.x-p.x,n.y-p.y);if(d<(n.kind==='china'?9:7)&&d<bd){best=n;bd=d;}}
+    return best;
+  }
+  function distSeg(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;
+    let t=l2?((p.x-a.x)*dx+(p.y-a.y)*dy)/l2:0;t=Math.max(0,Math.min(1,t));
+    return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy));
+  }
+  function hitEdge(p,list){
+    let best=null,bd=7;
+    for(const e of list){const s=NMAP.get(e.source),t=NMAP.get(e.target);if(!s||!t)continue;
+      const d=distSeg(p,s,t);if(d<bd){bd=d;best=e;}}
+    return best;
+  }
+
+  /* ---------- UI ---------- */
+  function updateUI(){
+    const v=visibility();
+    const focused=!!state.focusNodeId;
+    $('focusPill').textContent=focused?('聚焦：'+NMAP.get(state.focusNodeId).label):'全图模式';
+    $('focusPill').classList.toggle('focused',focused);
+    $('focusMeta').textContent=v.nodes.length.toLocaleString()+' 个节点 · '+v.edges.length.toLocaleString()+' 条边';
+    $('exitBtn').disabled=!focused;
+    $('sFocus').textContent=state.focusNodeId||'null';
+    $('sEdge').textContent=state.selectedEdgeId||'null';
+    $('sVN').textContent=v.nodes.length.toLocaleString();$('sVE').textContent=v.edges.length.toLocaleString();
+    $('sNB').textContent=focused?(v.nodes.length-1).toLocaleString():'—';
+    $('sTE').textContent=state.edges.length.toLocaleString();
+    $('stEdges').textContent=state.edges.length.toLocaleString();
+    $('stKey').textContent=state.edges.filter(e=>e.key).length.toLocaleString();
+    const degs=new Map();state.edges.forEach(e=>{degs.set(e.source,(degs.get(e.source)||0)+1);degs.set(e.target,(degs.get(e.target)||0)+1);});
+    $('stMaxDeg').textContent=Math.max(0,...degs.values()).toLocaleString();
+    $('stVisible').textContent=v.edges.length.toLocaleString();
+    $('stRatio').textContent=(100-100*v.edges.length/state.edges.length).toFixed(1)+'%';
+    const head=ids=>'['+ids.slice(0,10).map(x=>JSON.stringify(x)).join(', ')+(ids.length>10?', …(+'+(ids.length-10)+')':'')+']';
+    $('stateSnapshot').textContent=JSON.stringify({
+      focusNodeId:state.focusNodeId,selectedEdgeId:state.selectedEdgeId,
+      visibleNodeIds:head(v.nodes.map(n=>n.id)),visibleEdgeIds:head(v.edges.map(e=>e.id)),
+      visibleNodeCount:v.nodes.length,visibleEdgeCount:v.edges.length,edgeCount:state.edges.length
+    },null,2);
+    $('log').innerHTML=state.log.map(l=>'<div><b>'+l.action+'</b> <em>'+l.detail+'</em><br/><em>'+l.t+'</em></div>').join('')||'<em>暂无操作</em>';
+    renderEditor();
+  }
+  function renderEditor(){
+    const box=$('editor'),e=state.selectedEdgeId?EMAP.get(state.selectedEdgeId):null;
+    $('editLock').textContent=state.focusNodeId?'（聚焦中）':'（需先聚焦并选中边）';
+    if(!e||!state.focusNodeId){box.innerHTML='<div class="empty">请先点击一个节点进入聚焦状态，再点击一条边进行编辑。</div>';return;}
+    const s=NMAP.get(e.source),t=NMAP.get(e.target);
+    box.innerHTML=
+      '<div class="form-row"><label>标签</label><input type="text" id="edLabel" value="'+e.label.replace(/"/g,'&quot;')+'"/></div>'+
+      '<div class="form-row"><label>颜色</label><div class="colors" id="edColors">'+
+        [IN,OUT,BOTH,KEY,'#34D399'].map(c=>'<button data-c="'+c+'" class="'+(c===e.color?'on':'')+'" style="background:'+c+'"></button>').join('')+
+      '</div></div>'+
+      '<div class="form-row"><label>线型</label><div class="seg" id="edDash">'+
+        [['solid','实线'],['dashed','虚线'],['dotted','点线']].map(([v,label])=>'<button data-v="'+v+'" class="'+(v===e.dash?'on':'')+'">'+label+'</button>').join('')+
+      '</div></div>'+
+      '<div class="form-row"><label>粗细 · '+e.width+' px</label><input type="range" id="edWidth" min="1" max="5" step="0.2" value="'+e.width+'"/></div>'+
+      '<div style="font-size:11px;color:var(--muted);margin:8px 0 12px">'+s.label+' → '+t.label+'  ·  '+e.id+'</div>'+
+      '<button class="danger" id="edDelete" style="width:100%">删除这条边</button>';
+    $('edLabel').addEventListener('input',ev=>updateEdge({label:ev.target.value}));
+    $('edColors').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>updateEdge({color:b.dataset.c})));
+    $('edDash').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>updateEdge({dash:b.dataset.v})));
+    $('edWidth').addEventListener('input',ev=>updateEdge({width:parseFloat(ev.target.value)}));
+    $('edDelete').addEventListener('click',deleteEdge);
+  }
+
+  /* ---------- 交互 ---------- */
+  function focusNode(id){
+    if(!NMAP.has(id))return;
+    state.focusNodeId=id;state.selectedEdgeId=null;
+    pushLog('FOCUS_NODE',id);schedule();
+  }
+  function selectEdge(id){
+    if(!state.focusNodeId)return;
+    state.selectedEdgeId=id;pushLog('SELECT_EDGE',id);schedule();
+  }
+  function updateEdge(patch){
+    const e=state.selectedEdgeId?EMAP.get(state.selectedEdgeId):null;if(!e)return;
+    Object.assign(e,patch);
+    if(patch.color)e.key=false;
+    pushLog('UPDATE_EDGE',e.id+' '+JSON.stringify(patch));
+    baseDirty=true;schedule();
+    const inp=$('edLabel');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+  }
+  function deleteEdge(){
+    const id=state.selectedEdgeId;if(!id)return;
+    state.edges=state.edges.filter(e=>e.id!==id);state.selectedEdgeId=null;
+    rebuildMaps();pushLog('DELETE_EDGE',id);schedule();
+  }
+  canvas.addEventListener('mousemove',ev=>{
+    const p=point(ev),v=visibility();
+    const n=hitNode(p,v.nodes);
+    const next=n?n.id:null;
+    canvas.style.cursor=n?'pointer':(state.focusNodeId&&hitEdge(p,v.edges)?'pointer':'default');
+    if(next!==state.hoverNodeId){state.hoverNodeId=next;schedule();}
+  });
+  canvas.addEventListener('mouseleave',()=>{if(state.hoverNodeId){state.hoverNodeId=null;schedule();}});
+  canvas.addEventListener('click',ev=>{
+    const p=point(ev),v=visibility();
+    const n=hitNode(p,v.nodes);
+    if(n){focusNode(n.id);return;}
+    if(state.focusNodeId){const e=hitEdge(p,v.edges);selectEdge(e?e.id:null);if(!e){pushLog('CLEAR_SELECTION','点击空白');schedule();}}
+  });
+  $('exitBtn').addEventListener('click',()=>{
+    state.focusNodeId=null;state.selectedEdgeId=null;pushLog('EXIT_FOCUS','全图恢复');schedule();
+  });
+  $('resetBtn').addEventListener('click',()=>{
+    state.edges=INITIAL.map(e=>({...e}));state.focusNodeId=null;state.selectedEdgeId=null;
+    rebuildMaps();pushLog('RESET','恢复 10000 条边');schedule();
+  });
+  function pick(list,label){
+    const n=list[Math.floor(rnd()*list.length)];
+    focusNode(n.id);pushLog('QUICK_FOCUS',label+' '+n.id);schedule();
+  }
+  $('pickHub').addEventListener('click',()=>{
+    let best=null,bd=-1;china.forEach(n=>{const d=(adjacency.get(n.id)||[]).length;if(d>bd){bd=d;best=n;}});
+    if(best){focusNode(best.id);pushLog('QUICK_FOCUS','最高连接度 '+best.id+' ('+bd+')');schedule();}
+  });
+  $('pickChina').addEventListener('click',()=>pick(china,'random China'));
+  $('pickAbroad').addEventListener('click',()=>pick(abroad,'random abroad'));
+  function search(){
+    const id=$('searchId').value.trim().toLowerCase();
+    if(NMAP.has(id)){focusNode(id);pushLog('SEARCH_FOCUS',id);}
+    else{$('searchId').value='';$('searchId').placeholder='未找到，试试 cn-007 / us-042';}
+  }
+  $('searchBtn').addEventListener('click',search);
+  $('searchId').addEventListener('keydown',ev=>{if(ev.key==='Enter')search();});
+
+  /* ---------- 初始化 ---------- */
+  $('stNodes').textContent=state.nodes.length.toLocaleString();
+  $('stChina').textContent=china.length.toLocaleString();
+  $('stAbroad').textContent=abroad.length.toLocaleString();
+  $('stEdges').textContent=state.edges.length.toLocaleString();
+  $('stIn').textContent=state.edges.filter(e=>e.flow==='in').length.toLocaleString();
+  $('stOut').textContent=state.edges.filter(e=>e.flow==='out').length.toLocaleString();
+  $('stBoth').textContent=state.edges.filter(e=>e.flow==='both').length.toLocaleString();
+  $('stKey').textContent=state.edges.filter(e=>e.key).length.toLocaleString();
+  draw();updateUI();
+})();
+</script>
+</body>
+</html>

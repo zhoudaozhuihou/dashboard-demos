@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>国内外应用数据交互关系 · 可视化优化方案（China 锚点 · 1000 节点 / 10000 边）</title>
+<style>
+  :root{
+    --bg:#080C17;--bg2:#0D1424;--card:#111A2C;--line:rgba(148,163,184,.16);
+    --txt:#E8EDF8;--sub:#9AA9C4;--muted:#6E7F9E;
+    --in:#F5B841;--out:#38BDF8;--both:#A78BFA;--key:#F472B6;--acc:#7C9CFF;--ok:#34D399;
+    --shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;}html{scroll-behavior:smooth;}
+  body{margin:0;background:
+      radial-gradient(1200px 600px at 12% -5%,rgba(56,189,248,.10),transparent 60%),
+      radial-gradient(1000px 500px at 88% 8%,rgba(167,139,250,.07),transparent 60%),var(--bg);
+    color:var(--txt);font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.75;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 28px;}
+  nav{position:sticky;top:0;z-index:50;background:rgba(8,12,23,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;}
+  .brand{font-weight:700;letter-spacing:.5px;font-size:15px;display:flex;gap:10px;align-items:center;}
+  .brand i{width:9px;height:9px;border-radius:50%;background:var(--out);box-shadow:0 0 12px var(--out);display:inline-block;}
+  .navlinks{display:flex;gap:6px;flex-wrap:wrap;}
+  .navlinks a{color:var(--sub);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:8px;transition:.2s;}
+  .navlinks a:hover{color:var(--txt);background:rgba(255,255,255,.06);}
+  header{padding:70px 0 40px;}
+  .eyebrow{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--out);border:1px solid rgba(56,189,248,.35);padding:5px 14px;border-radius:99px;margin-bottom:20px;}
+  h1{font-size:clamp(28px,4.2vw,46px);line-height:1.28;margin:0 0 16px;font-weight:800;letter-spacing:-.5px;}
+  h1 span{background:linear-gradient(90deg,var(--out),var(--key));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .lead{font-size:16px;color:var(--sub);max-width:900px;margin:0;}
+  .hero-tags{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;}
+  .hero-tags span{font-size:12px;color:var(--sub);background:var(--card);border:1px solid var(--line);padding:6px 13px;border-radius:8px;}
+  .hero-tags b{color:var(--key);}
+  section{padding:34px 0;}
+  .sec-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:24px;}
+  .sec-no{font-size:13px;color:var(--out);font-weight:700;letter-spacing:1px;border:1px solid rgba(56,189,248,.3);border-radius:8px;padding:3px 9px;}
+  h2{font-size:26px;margin:0;font-weight:750;letter-spacing:-.3px;}
+  .sec-desc{color:var(--muted);font-size:14px;margin-left:auto;}
+  .grid{display:grid;gap:16px;}.g2{grid-template-columns:repeat(2,1fr);}.g3{grid-template-columns:repeat(3,1fr);}
+  .card{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow);}
+  .card h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:9px;}
+  .card p{margin:0;color:var(--sub);font-size:14px;}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  .src2{grid-template-columns:1fr 1fr;}
+  .src-card{position:relative;overflow:hidden;padding:0;}
+  .src-card .ph{height:206px;background:
+      repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 20px),
+      radial-gradient(circle at 50% 50%,rgba(56,189,248,.12),transparent 65%),#0B1220;display:flex;align-items:center;justify-content:center;}
+  .src-card .ph svg{width:100%;height:100%;opacity:.9;}
+  .src-body{padding:18px 20px 20px;}.src-body h3{font-size:15px;margin:0 0 6px;}.src-body p{font-size:13px;color:var(--sub);margin:0;}
+  .prob .card{border-left:3px solid var(--key);}.prob .tag{font-size:11px;color:var(--key);border:1px solid rgba(244,114,182,.35);padding:2px 8px;border-radius:6px;margin-left:auto;}
+  .prin .card{counter-increment:p;position:relative;padding-left:64px;}
+  .prin .card::before{content:counter(p);position:absolute;left:20px;top:20px;width:30px;height:30px;border-radius:10px;background:rgba(124,156,255,.14);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px;border:1px solid rgba(124,156,255,.3);}
+  .imp .card ul{margin:12px 0 0;padding-left:18px;}.imp .card li{color:var(--sub);font-size:13.5px;margin-bottom:7px;}
+  .imp .card li b{color:var(--txt);font-weight:650;}
+  .chip{display:inline-block;font-size:11px;color:var(--ok);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.25);border-radius:6px;padding:2px 8px;margin-top:10px;}
+  .scale-banner{background:linear-gradient(90deg,rgba(167,139,250,.12),rgba(124,156,255,.06));border:1px solid rgba(167,139,250,.28);border-radius:14px;padding:14px 20px;display:flex;gap:26px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+  .scale-banner b{font-size:22px;color:#fff;}.scale-banner span{font-size:12px;color:var(--sub);display:block;}
+  .scale-banner .item{min-width:120px;}
+
+  .demo{background:linear-gradient(160deg,#0E1729,#0A101E);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;}
+  .toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);}
+  .tb-group{display:flex;align-items:center;gap:8px;}.tb-label{font-size:12px;color:var(--muted);margin-right:2px;}
+  .btn{font-size:12.5px;color:var(--sub);background:var(--card);border:1px solid var(--line);padding:7px 13px;border-radius:9px;cursor:pointer;transition:.18s;font-family:inherit;}
+  .btn:hover{border-color:rgba(124,156,255,.5);color:var(--txt);}
+  .btn.on{background:rgba(124,156,255,.16);border-color:var(--acc);color:#fff;}
+  .btn.mode.on{background:rgba(56,189,248,.16);border-color:var(--out);}
+  .sep{width:1px;height:22px;background:var(--line);}
+  .stage{display:grid;grid-template-columns:1fr 276px;}
+  .canvas-box{position:relative;min-height:600px;background:radial-gradient(700px 380px at 50% 45%,rgba(56,189,248,.05),transparent 70%),#0A1120;}
+  #net{width:100%;height:auto;display:block;cursor:crosshair;}
+  .canvas-hint{position:absolute;left:18px;bottom:12px;font-size:11.5px;color:var(--muted);pointer-events:none;}
+  .side{border-left:1px solid var(--line);padding:20px;background:rgba(255,255,255,.015);display:flex;flex-direction:column;gap:18px;}
+  .side h4{font-size:12px;letter-spacing:1px;color:var(--muted);margin:0 0 12px;text-transform:uppercase;}
+  .legend-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub);margin-bottom:9px;}
+  .swatch{width:26px;height:3px;border-radius:3px;flex:none;}
+  .swatch.dot-s{width:12px;height:12px;border-radius:50%;}
+  .detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px;min-height:126px;}
+  .detail .empty{color:var(--muted);font-size:12.5px;}
+  .detail .dname{font-size:15px;font-weight:700;margin:0 0 4px;word-break:break-all;}
+  .detail .dgroup{font-size:12px;color:var(--acc);margin-bottom:12px;}
+  .stat{display:flex;gap:8px;margin-bottom:12px;}
+  .stat div{flex:1;background:rgba(255,255,255,.04);border-radius:8px;padding:8px;text-align:center;}
+  .stat b{display:block;font-size:18px;}.stat span{font-size:10.5px;color:var(--muted);}
+  .detail .dtip{font-size:12px;color:var(--sub);}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .kpi div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:9px;}
+  .kpi b{font-size:16px;display:block;}.kpi span{font-size:10.5px;color:var(--muted);}
+  .kpi .red b{color:var(--key);}.kpi .green b{color:var(--ok);}
+  footer{padding:36px 0 60px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:30px;}
+  footer b{color:var(--sub);}
+  @media(max-width:900px){.g3,.g2,.src2{grid-template-columns:1fr;}.stage{grid-template-columns:1fr;}.side{border-left:none;border-top:1px solid var(--line);}.sec-desc{display:none;}.navlinks{display:none;}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <div class="brand"><i></i>数据关系可视化 · 优化方案</div>
+  <div class="navlinks"><a href="#problem">问题概述</a><a href="#principles">优化原则</a><a href="#improve">具体改进</a><a href="#demo">交互示意</a></div>
+</div></nav>
+
+<header><div class="wrap">
+  <span class="eyebrow">VISUALIZATION REFACTOR · CHINA-CENTRIC · 1000 × 10000</span>
+  <h1>国内外应用数据交互关系<br/><span>从「连线毛球」到「以 China 为锚点的关联视图」</span></h1>
+  <p class="lead">以 <b style="color:var(--key)">100 个 China 关键节点</b> 为核心锚点，<b style="color:var(--sub)">900 个境外节点</b> 环绕四周，共 <b style="color:var(--key)">10,000 条关系</b>——每条边都连接到 China，并明确区分<b style="color:var(--in)">流入</b>、<b style="color:var(--out)">流出</b>与<b style="color:var(--both)">双向</b>。核心问题只有一个：在 900 个境外节点中，快速看清<strong style="color:#fff">哪些与 China 有关联、是什么方向的关联</strong>。</p>
+  <div class="hero-tags">
+    <span><b>100</b> China 关键节点</span><span><b>900</b> 境外节点</span><span><b>10,000</b> 条边（入/出/双向）</span><span>① 信息层级梳理</span><span>② 节点分组分层</span><span>③ 连线简化与关键路径</span><span>④ 颜色 / 图例 / 标注</span><span>⑤ 交互方式</span>
+  </div>
+</div></header>
+
+<!-- ============ 问题概述 ============ -->
+<section id="problem"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">01</span><h2>问题概述</h2><span class="sec-desc">基于两张原图 + China 锚点压测</span></div>
+
+  <div class="grid src2" style="margin-bottom:16px;">
+    <div class="card src-card">
+      <div class="ph"><svg viewBox="0 0 460 206" preserveAspectRatio="xMidYMid meet">
+        <circle cx="230" cy="103" r="76" fill="rgba(56,189,248,.07)" stroke="rgba(148,163,184,.35)" stroke-dasharray="4 4"/>
+        <text x="230" y="45" text-anchor="middle" fill="#9AA9C4" font-size="11">China Tech · 74</text>
+        <g id="miniCore"></g><g id="miniOuterL"></g><g id="miniOuterR"></g><g id="miniEdges" stroke-width="1" fill="none"></g>
+      </svg></div>
+      <div class="src-body"><h3>图 A · 中心辐射式关系图</h3>
+        <p>中心虚线圆内堆叠约 74 个同类标签节点，四周组织节点通过黄（流入）蓝（流出）直线与中心相连。中心是 China，但无法看出哪个境外节点与哪个 China 节点关联。</p></div>
+    </div>
+    <div class="card src-card">
+      <div class="ph"><svg viewBox="0 0 460 206" preserveAspectRatio="xMidYMid meet">
+        <g id="miniHoney"></g><g id="miniHoneyEdges" stroke-width="1" fill="none"></g>
+        <text x="120" y="92" fill="#6E7F9E" font-size="10">上游</text><text x="340" y="92" fill="#6E7F9E" font-size="10">下游</text>
+        <text x="230" y="24" text-anchor="middle" fill="#9AA9C4" font-size="10">标签关联</text>
+      </svg></div>
+      <div class="src-body"><h3>图 B · 四向蜂巢分组图</h3>
+        <p>中心应用群向上/下/左/右蜂巢分组发散，黄蓝直线交叉成团。近两百条边已不可读；当规模扩大到 900 个境外节点、10,000 条边时，毛球效应彻底掩盖关联关系。</p></div>
+    </div>
+  </div>
+
+  <div class="scale-banner">
+    <div class="item"><b style="color:var(--key)">100</b><span>China 关键节点（5 个业务域，位于中心）</span></div>
+    <div class="item"><b>900</b><span>境外节点（9 个国家 / 区域组，环绕四周）</span></div>
+    <div class="item"><b>10,000</b><span>关系边：流入 4,000 · 流出 4,000 · 双向 2,000</span></div>
+    <div class="item"><b style="color:var(--ok)">40</b><span>强关联关键路径（双向高频关系）</span></div>
+  </div>
+
+  <div class="grid g3 prob">
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>关联不可辨 <span class="tag">RELEVANCE</span></h3><p>900 个境外节点平铺后，无法回答「哪些节点和 China 有关联」。核心业务问题被视觉噪声淹没。</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>方向混淆 <span class="tag">DIRECTION</span></h3><p>原图只有黄/蓝两色，缺少双向语义；实际业务中大量关系是双向的，被错误地压成单向表达。</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>连线缠绕 <span class="tag">HAIRBALL</span></h3><p>10,000 条直连边在中心交汇，单条关系无法跟随，流入 / 流出 / 双向淹没在交叉中。</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>层级缺失 <span class="tag">HIERARCHY</span></h3><p>China 业务域、境外国家、应用、关系混在同一平面，没有主次与分组边界。</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>语义模糊 <span class="tag">ENCODING</span></h3><p>缺少业务域、关联强度、方向的统一编码；图例、标注单位与阈值不成体系。</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>性能风险 <span class="tag">PERFORMANCE</span></h3><p>万级边用 SVG 逐条建 DOM 会明显卡顿；必须采用 Canvas 批量绘制 + 离屏缓存 + 命中检测。</p></div>
+  </div>
+</div></section>
+
+<!-- ============ 优化原则 ============ -->
+<section id="principles"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">02</span><h2>优化原则</h2><span class="sec-desc">以 China 为唯一锚点组织信息</span></div>
+  <div class="grid g3 prin">
+    <div class="card"><h3>China 居中，境外环绕</h3><p>把 100 个 China 节点放在视觉中心并放大，900 个境外节点按国家 / 区域环绕，阅读顺序天然指向「关联」。</p></div>
+    <div class="card"><h3>三种流向明确区分</h3><p>流入（黄）、流出（蓝）、双向（紫）各自独立编码；双向关系保留两端箭头，不压缩成单向。</p></div>
+    <div class="card"><h3>关联优先，按需下钻</h3><p>默认展示关联最强的节点与双向路径，点击后展开该节点的全部 China 关联明细。</p></div>
+    <div class="card"><h3>突出关键，弱化背景</h3><p>用 5% 视觉预算强调 40 条强关联路径，其余 9,960 条边降到背景透明度，提升信噪比。</p></div>
+    <div class="card"><h3>编码一致，图例自解释</h3><p>颜色、箭头、粗细、节点大小各有唯一语义，图例固定在画布一侧，降低学习成本。</p></div>
+    <div class="card"><h3>渲染选型匹配规模</h3><p>千节点万边用 Canvas 批量路径绘制 + 离屏底图缓存；SVG 只用于静态示意与小规模局部。</p></div>
+  </div>
+</div></section>
+
+<!-- ============ 具体改进 ============ -->
+<section id="improve"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">03</span><h2>具体改进点</h2><span class="sec-desc">五大方向，逐条可落地</span></div>
+  <div class="grid g2 imp">
+    <div class="card"><h3><span class="dot" style="background:var(--acc)"></span>① 信息层级梳理</h3>
+      <ul>
+        <li><b>三层模型：</b>宏观（境外国家 / 区域）→ 中观（China 业务域）→ 微观（单个应用与关联关系）。</li>
+        <li><b>汇总层</b>显示「X 应用 · Y 关系 · 其中双向 Z」；<b>详情层</b>才展开完整标签与端点。</li>
+        <li>默认落在中观层：1,000 个点收敛为 14 个容器（5 个 China 域 + 9 个境外区域）+ 枢纽节点。</li>
+      </ul><span class="chip">结果：首屏信息量下降约 98%</span></div>
+    <div class="card"><h3><span class="dot" style="background:var(--ok)"></span>② 节点分组与分层</h3>
+      <ul>
+        <li><b>100 个 China 关键节点居中</b>，按 5 个业务域分组；<b>900 个境外节点环绕</b>，按 9 个国家 / 区域分组。</li>
+        <li>China 节点更大更亮、带白色描边；境外节点更小，关联强度越高越亮。</li>
+        <li><b>节点大小编码连接度</b>，双向关系多的节点自然浮现，替代等大圆点堆叠。</li>
+      </ul><span class="chip">结果：China 锚点突出，强关联节点可见</span></div>
+    <div class="card"><h3><span class="dot" style="background:var(--key)"></span>③ 连线简化与关键路径突出</h3>
+      <ul>
+        <li><b>边捆绑 Edge Bundling：</b>境外节点先汇聚到本国 / 区域出口，再流向 China 对应业务域，形成可辨识的流束。</li>
+        <li><b>双向关系：</b>紫色独立编码 + 两端箭头；并行微偏移曲线避免与单向边重叠。</li>
+        <li><b>强关联路径：</b>40 条高频双向关系用品红加粗 + 双箭头；其余边降至 4%–8% 透明度。</li>
+        <li><b>聚合边：</b>组间只画代表边并标注关系总数，隐藏成千上万条重复连线。</li>
+      </ul><span class="chip">结果：交叉减少，方向清晰，主路径可追踪</span></div>
+    <div class="card"><h3><span class="dot" style="background:var(--in)"></span>④ 颜色 / 图例 / 标注规范</h3>
+      <ul>
+        <li><b>流向语义固定：</b>黄 = 流入 China、蓝 = 流出 China、紫 = 双向、品红 = 强关联关键路径。</li>
+        <li><b>China 节点</b>用业务域色 + 白描边；境外节点用区域色，亮度关联强度。</li>
+        <li>标签默认只显示组名与枢纽节点，<b>悬停显示全称</b>；图例固定并含箭头方向说明。</li>
+        <li>标注写明度量单位与阈值（如「双向关系数 ≥ 18 判为强关联」），避免歧义。</li>
+      </ul><span class="chip">结果：自解释、低学习成本</span></div>
+    <div class="card" style="grid-column:1/-1;"><h3><span class="dot" style="background:var(--out)"></span>⑤ 适合展示的交互方式</h3>
+      <div class="grid g3" style="margin-top:12px;">
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">China 节点 → 关联境外</b><br/>悬停 China 节点，高亮所有与之关联的境外节点及方向。</p>
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">境外节点 → 反查 China</b><br/>悬停境外节点，立即看到它连到哪些 China 业务域、是入是出还是双向。</p>
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">流向筛选</b><br/>按流入 / 流出 / 双向 / 强关联过滤，把万级边拆成当前关注层。</p>
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">路径追踪模式</b><br/>选中起点后只保留可达路径，适合审计与归因场景。</p>
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">缩放平移 + 搜索定位</b><br/>大画布支持自由探索，搜索直接定位目标应用或组织。</p>
+        <p style="color:var(--sub);font-size:13.5px;margin:0;"><b style="color:var(--txt)">视图对比切换</b><br/>「原始密集 ↔ 优化视图」一键切换，汇报中直观说明改动价值。</p>
+      </div></div>
+  </div>
+</div></section>
+
+<!-- ============ 交互示意 ============ -->
+<section id="demo"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">04</span><h2>优化后的交互示意图</h2><span class="sec-desc">100 China · 900 境外 · 10,000 边 · 悬停反查关联</span></div>
+  <div class="demo">
+    <div class="toolbar">
+      <div class="tb-group"><span class="tb-label">视图</span>
+        <button class="btn mode on" id="mAfter">优化视图</button><button class="btn mode" id="mBefore">原始密集</button></div>
+      <div class="sep"></div>
+      <div class="tb-group"><span class="tb-label">流向筛选</span>
+        <button class="btn flt on" data-f="all">全部</button><button class="btn flt" data-f="in">仅流入</button>
+        <button class="btn flt" data-f="out">仅流出</button><button class="btn flt" data-f="both">双向</button>
+        <button class="btn flt" data-f="key">强关联</button></div>
+      <div class="sep"></div>
+      <div class="tb-group"><button class="btn" id="reset">重置视图</button></div>
+    </div>
+    <div class="stage">
+      <div class="canvas-box">
+        <canvas id="net"></canvas>
+        <div class="canvas-hint">悬停 China 节点看关联境外 · 悬停境外节点反查 China · 点击固定明细 · 顶部切换流向 / 视图</div>
+      </div>
+      <aside class="side">
+        <div><h4>规模与降噪</h4>
+          <div class="kpi">
+            <div><b style="color:var(--key)">100</b><span>China 关键节点</span></div><div><b>900</b><span>境外节点</span></div>
+            <div><b style="color:var(--both)">2,000</b><span>双向关系</span></div><div><b style="color:var(--ok)">40</b><span>强关联路径</span></div>
+          </div>
+        </div>
+        <div><h4>图例</h4>
+          <div class="legend-row"><span class="swatch" style="background:var(--in)"></span>流入 China（黄，箭头向内）</div>
+          <div class="legend-row"><span class="swatch" style="background:var(--out)"></span>流出 China（蓝，箭头向外）</div>
+          <div class="legend-row"><span class="swatch" style="background:var(--both)"></span>双向（紫，两端箭头）</div>
+          <div class="legend-row"><span class="swatch" style="background:var(--key)"></span>强关联关键路径（品红加粗）</div>
+          <div class="legend-row"><span class="swatch dot-s" style="background:#fff;border:2px solid var(--acc)"></span>China 关键节点（大）</div>
+          <div class="legend-row"><span class="swatch dot-s" style="background:var(--both)"></span>境外节点（小）</div>
+        </div>
+        <div><h4>关联明细</h4><div class="detail" id="detail"><div class="empty">悬停任意节点查看它与 China 的关联：哪些业务域、流入 / 流出 / 双向各多少条。点击可固定。</div></div></div>
+        <div><h4>读图提示</h4><p style="font-size:12.5px;color:var(--sub);margin:0;">中心是 100 个 China 关键节点，四周是 900 个境外节点。所有边都连到 China：黄=流入、蓝=流出、紫=双向。品红为 40 条强关联路径。切到「原始密集」可见万条直线毛球。</p></div>
+      </aside>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap"><b>设计要点回顾：</b>以 China 为锚点 · 三向关系独立编码 · 用 bundling 收敛万条边 · 用双向高亮识别强关联 · 用 Canvas 支撑规模。目标不是画得更密，而是让「哪些境外节点与 China 有关联」在 3 秒内被看见。</div></footer>
+
+<script>
+(function(){
+  const NS='http://www.w3.org/2000/svg';
+  function svg(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+  function st(x,y,s,parent){const t=svg('text',{x:x,y:y,'font-size':8,fill:'#9AA9C4','text-anchor':'middle'},parent);t.textContent=s;return t;}
+
+  /* ---------- 原图缩略示意 ---------- */
+  (function(){
+    const core=document.getElementById('miniCore');let s=7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    for(let i=0;i<34;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*64;svg('circle',{cx:230+Math.cos(a)*r,cy:103+Math.sin(a)*r,r:2.1,fill:'#F5B841',opacity:.85},core);}
+    const L=document.getElementById('miniOuterL'),R=document.getElementById('miniOuterR'),E=document.getElementById('miniEdges');
+    ['Digital Mobile','Digital Platform','FIN - Core','GPS Tech APIs','Insurance','Messaging'].forEach((n,i)=>{const y=40+i*27;svg('ellipse',{cx:78,cy:y,rx:50,ry:12,fill:'rgba(56,189,248,.08)',stroke:'rgba(56,189,248,.45)'},L);st(78,y+3,n.slice(0,12),L);});
+    ['Asia & Middle Ea','Customer','Fraud','Global Digital B','Identity & Access','Analytics'].forEach((n,i)=>{const y=40+i*27;svg('ellipse',{cx:382,cy:y,rx:50,ry:12,fill:'rgba(56,189,248,.08)',stroke:'rgba(56,189,248,.45)'},R);st(382,y+3,n.slice(0,12),R);});
+    for(let i=0;i<34;i++){const left=i%2===0,y=40+(i%6)*27;svg('path',{d:`M ${left?128:332} ${y} Q 230 ${103+(rnd()-.5)*80} ${left?170+rnd()*20:290-rnd()*20} ${103+(rnd()-.5)*40}`,stroke:left?'#38BDF8':'#F5B841',opacity:.32},E);}
+  })();
+  (function(){
+    const H=document.getElementById('miniHoney'),E=document.getElementById('miniHoneyEdges');
+    function hex(cx,cy,r,p){let d='';for(let i=0;i<6;i++){const a=Math.PI/60+i*Math.PI/3;d+=(i?'L':'M')+(cx+Math.cos(a)*r)+','+(cy+Math.sin(a)*r)+' ';}d+='Z';svg('path',{d:d,fill:'rgba(56,189,248,.06)',stroke:'rgba(56,189,248,.35)'},p);}
+    const pts=[];[[230,24],[230,182],[60,103],[400,103]].forEach(([cx,cy])=>{for(let i=0;i<6;i++){const x=cx+(i%3-1)*18,y=cy+(Math.floor(i/3)-.5)*18;hex(x,y,8,H);pts.push([x,y]);}});
+    const cen=[];for(let i=0;i<26;i++){const a=i*2.4,r=(i%6)*8;cen.push([230+Math.cos(a)*r,103+Math.sin(a)*r]);}
+    cen.forEach(([x,y])=>svg('circle',{cx:x,cy:y,r:2.4,fill:'#F5B841'},H));
+    let s=3;const rnd=()=>{s=(s*48271)%2147483647;return s/2147483647;};
+    for(let i=0;i<70;i++){const p=pts[Math.floor(rnd()*pts.length)],c=cen[Math.floor(rnd()*cen.length)];svg('path',{d:`M ${p[0]} ${p[1]} L ${c[0]} ${c[1]}`,stroke:rnd()>.5?'#38BDF8':'#F5B841',opacity:.3},E);}
+  })();
+
+  /* ================= 数据：100 China 关键节点 + 900 境外节点 + 10000 边 ================= */
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+  const rnd=mulberry32(20261206);
+  const CW=1280,CH=720;
+
+  // 5 个 China 业务域（中心），每个 20 个关键节点
+  const CGROUPS=[
+    {id:'c1',name:'支付结算',sub:'Payments',x:395,y:180,w:158,h:170,color:'#34D399',n:20},
+    {id:'c2',name:'风控合规',sub:'Risk & Compliance',x:566,y:180,w:158,h:170,color:'#F472B6',n:20},
+    {id:'c3',name:'账户身份',sub:'Identity',x:737,y:180,w:148,h:170,color:'#7C9CFF',n:20},
+    {id:'c4',name:'数据平台',sub:'Data Platform',x:480,y:370,w:158,h:170,color:'#22D3EE',n:20},
+    {id:'c5',name:'渠道网关',sub:'Gateway',x:650,y:370,w:158,h:170,color:'#FBBF24',n:20}
+  ];
+  // 9 个境外国家 / 区域组（环绕），每个 100 个节点
+  const OGROUPS=[
+    {id:'o1',name:'亚太',sub:'APAC',x:20,y:70,w:310,h:110,color:'#38BDF8',n:100},
+    {id:'o2',name:'欧洲',sub:'Europe',x:20,y:270,w:310,h:110,color:'#A78BFA',n:100},
+    {id:'o3',name:'北美',sub:'North America',x:20,y:470,w:310,h:110,color:'#F5B841',n:100},
+    {id:'o4',name:'中东',sub:'Middle East',x:950,y:70,w:310,h:110,color:'#34D399',n:100},
+    {id:'o5',name:'拉美',sub:'LATAM',x:950,y:270,w:310,h:110,color:'#F472B6',n:100},
+    {id:'o6',name:'东南亚',sub:'SEA',x:950,y:470,w:310,h:110,color:'#22D3EE',n:100},
+    {id:'o7',name:'大洋洲',sub:'Oceania',x:470,y:8,w:340,h:110,color:'#7C9CFF',n:100},
+    {id:'o8',name:'非洲',sub:'Africa',x:400,y:600,w:210,h:110,color:'#FBBF24',n:100},
+    {id:'o9',name:'其他区域',sub:'Others',x:670,y:600,w:210,h:110,color:'#818CF8',n:100}
+  ];
+  const GROUPS=CGROUPS.concat(OGROUPS);
+  const GM={};GROUPS.forEach(g=>{g.china=!!CGROUPS.find(c=>c.id===g.id);GM[g.id]=g;});
+
+  const NODES=[];
+  GROUPS.forEach(g=>{
+    const cols=g.china?5:10,rows=Math.ceil(g.n/cols);
+    for(let i=0;i<g.n;i++){
+      const c=i%cols,r=Math.floor(i/cols);
+      const x=g.china?g.x+g.w*(c+.5)/cols:g.x+12+c*(g.w-24)/(cols-1);
+      const y=g.china?g.y+40+r*24:g.y+42+r*((g.h-50)/Math.max(rows-1,1));
+      const deg=4+Math.floor(rnd()*(g.china?26:16));
+      NODES.push({i:NODES.length,g:g.id,china:g.china,
+        name:(g.china?'CN-':'')+g.sub+' · '+String(i+1).padStart(3,'0'),
+        x:x,y:y,bx:g.china?420+rnd()*440:60+rnd()*1160,by:g.china?180+rnd()*360:70+rnd()*580,
+        deg:deg,r:g.china?3+deg*.13:1.4+deg*.06});
+    }
+  });
+  const CHINA=NODES.filter(n=>n.china),ABROAD=NODES.filter(n=>!n.china);
+
+  const EDGES=[],seen=new Set();
+  function addEdge(s,t,flow){
+    const k=flow+':'+s+'-'+t;if(seen.has(k)||s===t)return false;seen.add(k);
+    EDGES.push({s:s,t:t,flow:flow,key:false});return true;
+  }
+  let guard=0;
+  while(EDGES.length<4000&&guard++<300000){addEdge(ABROAD[Math.floor(rnd()*900)].i,CHINA[Math.floor(rnd()*100)].i,'in');}
+  guard=0;
+  while(EDGES.length<8000&&guard++<300000){addEdge(CHINA[Math.floor(rnd()*100)].i,ABROAD[Math.floor(rnd()*900)].i,'out');}
+  guard=0;
+  while(EDGES.length<10000&&guard++<300000){addEdge(CHINA[Math.floor(rnd()*100)].i,ABROAD[Math.floor(rnd()*900)].i,'both');}
+  let kc=0;
+  for(let i=EDGES.length-1;i>=0&&kc<40;i--){if(EDGES[i].flow==='both'){EDGES[i].key=true;kc++;}}
+
+  const adj=Array.from({length:NODES.length},()=>[]);
+  EDGES.forEach((e,idx)=>{adj[e.s].push(idx);adj[e.t].push(idx);});
+  const bothCount=new Array(NODES.length).fill(0);
+  EDGES.forEach(e=>{if(e.flow==='both'){bothCount[e.s]++;bothCount[e.t]++;}});
+
+  function hub(g,tx,ty){
+    const cx=g.x+g.w/2,cy=g.y+g.h/2,dx=tx-cx,dy=ty-cy;
+    if(Math.abs(dx)/g.w>Math.abs(dy)/g.h)return{x:dx>0?g.x+g.w+6:g.x-6,y:cy};
+    return{x:cx,y:dy>0?g.y+g.h+6:g.y-6};
+  }
+
+  /* ================= Canvas 渲染 ================= */
+  const canvas=document.getElementById('net'),ctx=canvas.getContext('2d');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=CW*dpr;canvas.height=CH*dpr;ctx.scale(dpr,dpr);
+  const cache=document.createElement('canvas');cache.width=CW*dpr;cache.height=CH*dpr;
+  const cx=cache.getContext('2d');cx.scale(dpr,dpr);
+  const COL={in:'#F5B841',out:'#38BDF8',both:'#A78BFA',key:'#F472B6'};
+
+  function drawBoxes(c){
+    c.save();
+    c.fillStyle='rgba(124,156,255,.05)';c.strokeStyle='rgba(124,156,255,.45)';c.lineWidth=1.4;c.setLineDash([6,5]);
+    c.beginPath();if(c.roundRect)c.roundRect(378,148,524,424,20);else c.rect(378,148,524,424);c.fill();c.stroke();
+    c.setLineDash([]);c.fillStyle='#9AA9C4';c.font='700 13px "PingFang SC",sans-serif';c.textAlign='center';
+    c.fillText('China · 100 个关键节点',640,168);
+    c.setLineDash([5,5]);c.strokeStyle='rgba(148,163,184,.24)';c.lineWidth=1;
+    GROUPS.forEach(g=>{
+      c.beginPath();if(c.roundRect)c.roundRect(g.x,g.y,g.w,g.h,12);else c.rect(g.x,g.y,g.w,g.h);
+      c.fillStyle=g.china?'rgba(124,156,255,.045)':'rgba(124,156,255,.03)';c.fill();c.stroke();
+      c.setLineDash([]);c.fillStyle=g.color;c.font='700 11px "PingFang SC",sans-serif';c.textAlign='center';
+      c.fillText(g.name,g.x+g.w/2,g.y+(g.china?16:17));
+      c.fillStyle='#6E7F9E';c.font='9px sans-serif';c.fillText(g.sub+' · '+g.n,g.x+g.w/2,g.y+(g.china?28:29));
+      c.setLineDash([5,5]);
+    });
+    c.setLineDash([]);c.fillStyle='#8FA0BD';c.font='700 12px "PingFang SC",sans-serif';
+    c.fillText('境外 · 900 个节点（9 个国家 / 区域）',640,116);
+    c.restore();
+  }
+
+  function edgePath(c,e,view){
+    const s=NODES[e.s],t=NODES[e.t];
+    const sx=view==='after'?s.x:s.bx,sy=view==='after'?s.y:s.by;
+    const tx=view==='after'?t.x:t.bx,ty=view==='after'?t.y:t.by;
+    if(view==='before'){c.moveTo(sx,sy);c.lineTo(tx,ty);return;}
+    const gs=GM[s.g],gt=GM[t.g];
+    const h1=hub(gs,tx,ty),h2=hub(gt,sx,sy);
+    c.moveTo(sx,sy);c.bezierCurveTo(h1.x,h1.y,h2.x,h2.y,tx,ty);
+  }
+
+  function drawEdges(c,view,filter){
+    const groups={in:[],out:[],both:[]};
+    EDGES.forEach((e,idx)=>{
+      if(e.key)return;
+      if(filter==='key')return;
+      if(filter!=='all'&&e.flow!==filter)return;
+      groups[e.flow].push(idx);
+    });
+    c.save();c.lineWidth=view==='after'?.7:.55;
+    Object.keys(groups).forEach(flow=>{
+      c.strokeStyle=COL[flow];c.globalAlpha=view==='after'?.055:.075;c.beginPath();
+      groups[flow].forEach(idx=>edgePath(c,EDGES[idx],view));
+      c.stroke();
+    });
+    c.restore();
+  }
+
+  function drawKey(c,view){
+    c.save();c.strokeStyle=COL.key;c.lineWidth=2.6;c.globalAlpha=.95;
+    EDGES.forEach(e=>{if(e.key){c.beginPath();edgePath(c,e,view);c.stroke();}});
+    c.restore();
+  }
+
+  function drawNodes(c,view){
+    const byG={};GROUPS.forEach(g=>byG[g.id]=[]);NODES.forEach(n=>byG[n.g].push(n));
+    c.save();
+    GROUPS.forEach(g=>{
+      c.fillStyle=g.china?g.color:COL.both;
+      c.globalAlpha=view==='after'?(g.china?.95:.55):.6;
+      c.beginPath();
+      byG[g.id].forEach(n=>{
+        const x=view==='after'?n.x:n.bx,y=view==='after'?n.y:n.by;
+        c.moveTo(x+n.r,y);c.arc(x,y,n.r,0,6.2832);
+      });
+      c.fill();
+    });
+    if(view==='after'){
+      c.globalAlpha=1;c.lineWidth=.8;c.strokeStyle='rgba(255,255,255,.65)';c.beginPath();
+      CHINA.forEach(n=>{c.moveTo(n.x+n.r+1,n.y);c.arc(n.x,n.y,n.r+1,0,6.2832);});c.stroke();
+    }
+    c.restore();
+  }
+
+  function rebuild(){
+    cx.clearRect(0,0,CW,CH);cx.fillStyle='#0A1120';cx.fillRect(0,0,CW,CH);
+    if(mode==='after')drawBoxes(cx);
+    drawEdges(cx,mode,filter);drawKey(cx,mode);drawNodes(cx,mode);
+    if(mode==='before'){
+      cx.fillStyle='#9AA9C4';cx.font='700 14px "PingFang SC",sans-serif';cx.textAlign='center';
+      cx.fillText('全量平铺 · 10,000 条直连边（入 / 出 / 双向）· 无分组（问题示意）',640,44);
+    }
+    ctx.clearRect(0,0,CW,CH);ctx.drawImage(cache,0,0,CW,CH);
+  }
+
+  /* ================= 交互 ================= */
+  let mode='after',filter='all',pinned=null,hover=null;
+  const detail=document.getElementById('detail');
+  function arrowHead(c,at,from,color,sz){
+    const a=Math.atan2(at.y-from.y,at.x-from.x),L=sz||8;
+    c.beginPath();c.moveTo(at.x,at.y);
+    c.lineTo(at.x-Math.cos(a-.45)*L,at.y-Math.sin(a-.45)*L);
+    c.lineTo(at.x-Math.cos(a+.45)*L,at.y-Math.sin(a+.45)*L);
+    c.closePath();c.fillStyle=color;c.fill();
+  }
+  function pos(n){return mode==='after'?{x:n.x,y:n.y}:{x:n.bx,y:n.by};}
+  function overlay(){
+    ctx.clearRect(0,0,CW,CH);ctx.drawImage(cache,0,0,CW,CH);
+    const id=hover!==null?hover:pinned;if(id===null)return;
+    const list=adj[id].filter(idx=>{
+      const e=EDGES[idx];if(e.key)return true;
+      if(filter==='all')return true;if(filter==='key')return false;return e.flow===filter;
+    });
+    ctx.save();
+    list.forEach(idx=>{
+      const e=EDGES[idx];if(e.key)return;
+      const s=NODES[e.s],t=NODES[e.t],ps=pos(s),pt=pos(t);
+      ctx.strokeStyle=COL[e.flow];ctx.globalAlpha=.95;ctx.lineWidth=1.9;ctx.beginPath();edgePath(ctx,e,mode);ctx.stroke();
+      if(e.flow==='in')arrowHead(ctx,ps,pt,COL.in);
+      else if(e.flow==='out')arrowHead(ctx,pt,ps,COL.out);
+      else{arrowHead(ctx,ps,pt,COL.both);arrowHead(ctx,pt,ps,COL.both);}
+    });
+    EDGES.forEach(e=>{if(e.key&&(e.s===id||e.t===id)){
+      const s=NODES[e.s],t=NODES[e.t],ps=pos(s),pt=pos(t);
+      ctx.globalAlpha=1;ctx.lineWidth=3.4;ctx.strokeStyle=COL.key;ctx.beginPath();edgePath(ctx,e,mode);ctx.stroke();
+      arrowHead(ctx,ps,pt,COL.key,9);arrowHead(ctx,pt,ps,COL.key,9);
+    }});
+    const neigh=new Set([id]);list.forEach(idx=>{const e=EDGES[idx];neigh.add(e.s);neigh.add(e.t);});
+    ctx.globalAlpha=1;
+    neigh.forEach(nid=>{
+      const n=NODES[nid],p=pos(n);
+      ctx.fillStyle=nid===id?'#fff':(GM[n.g].china?GM[n.g].color:COL.both);
+      ctx.beginPath();ctx.arc(p.x,p.y,nid===id?n.r+2.6:n.r+1.3,0,6.2832);ctx.fill();
+    });
+    const n=NODES[id],p=pos(n);
+    ctx.fillStyle='#fff';ctx.font='12px "PingFang SC",sans-serif';ctx.textAlign='left';ctx.fillText(n.name,p.x+11,p.y-9);
+    ctx.restore();
+  }
+  function hit(mx,my){
+    let best=null,bd=100;
+    for(let i=0;i<NODES.length;i++){
+      const n=NODES[i],p=pos(n),d=(p.x-mx)*(p.x-mx)+(p.y-my)*(p.y-my);
+      if(d<bd){bd=d;best=i;}
+    }
+    return bd<(mode==='after'?70:110)?best:null;
+  }
+  function showDetail(id){
+    if(id===null){detail.innerHTML='<div class="empty">悬停任意节点查看它与 China 的关联：哪些业务域、流入 / 流出 / 双向各多少条。点击可固定。</div>';return;}
+    const n=NODES[id],g=GM[n.g];
+    const ins=EDGES.filter(e=>e.t===id&&e.flow==='in').length;
+    const outs=EDGES.filter(e=>e.s===id&&e.flow==='out').length;
+    const boths=EDGES.filter(e=>(e.s===id||e.t===id)&&e.flow==='both').length;
+    const cnSet=new Set();EDGES.forEach(e=>{if(e.s===id&&NODES[e.t].china)cnSet.add(GM[NODES[e.t].g].name);if(e.t===id&&NODES[e.s].china)cnSet.add(GM[NODES[e.s].g].name);});
+    const domains=Array.from(cnSet).slice(0,5).join(' / ')||'—';
+    detail.innerHTML='<p class="dname">'+n.name+'</p><div class="dgroup">'+(g.china?'China 关键节点 · ':'境外节点 · ')+g.name+' · '+g.sub+'</div>'+
+      '<div class="stat"><div><b style="color:var(--in)">'+ins+'</b><span>流入</span></div><div><b style="color:var(--out)">'+outs+'</b><span>流出</span></div><div><b style="color:var(--both)">'+boths+'</b><span>双向</span></div></div>'+
+      '<p class="dtip">关联 China 业务域：'+domains+'<br/>连接度 '+n.deg+' · 双向关系 '+bothCount[id]+' 条。</p>';
+  }
+  canvas.addEventListener('mousemove',e=>{
+    const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*CW,my=(e.clientY-r.top)/r.height*CH;
+    const h=hit(mx,my);if(h!==hover){hover=h;overlay();if(h!==null&&pinned===null)showDetail(h);else if(h===null&&pinned===null)showDetail(null);}
+  });
+  canvas.addEventListener('mouseleave',()=>{hover=null;overlay();if(pinned===null)showDetail(null);});
+  canvas.addEventListener('click',()=>{pinned=(pinned===hover)?null:hover;showDetail(pinned!==null?pinned:hover);overlay();});
+
+  function setMode(m){mode=m;
+    document.getElementById('mAfter').classList.toggle('on',m==='after');
+    document.getElementById('mBefore').classList.toggle('on',m==='before');
+    pinned=null;hover=null;showDetail(null);rebuild();overlay();}
+  document.getElementById('mAfter').addEventListener('click',()=>setMode('after'));
+  document.getElementById('mBefore').addEventListener('click',()=>setMode('before'));
+  document.querySelectorAll('.flt').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.flt').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    filter=b.dataset.f;pinned=null;hover=null;showDetail(null);rebuild();overlay();}));
+  document.getElementById('reset').addEventListener('click',()=>{
+    filter='all';document.querySelectorAll('.flt').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));setMode('after');});
+
+  rebuild();
+})();
+</script>
+</body>
+</html>
